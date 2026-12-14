@@ -151,6 +151,18 @@ int run_quadratic_loss_unit_tests() {
       return EXIT_FAILURE;
     }
   }
+  // A known-answer case that distinguishes long double from double precision.
+  // The literal is the largest long double under the 1e-13 tolerance: the
+  // derivative of the quadratic loss between 0.0 and it is that value, below
+  // the tolerance at long double precision but rounding up to exactly the
+  // tolerance when converted to double. The long double comparison passes the
+  // case; a comparison through fabs fails it. This case fails with fabs and
+  // passes with fabsl. It is an exact literal because nextafterl, which would
+  // compute it, misbehaved under Valgrind.
+  long double below_tolerance = 0xe.12e13424bb40fffp-47L;
+  if (unit_test_iquadratic_lossl_derivative(0.0L, below_tolerance, 0.0L) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
   // Tests Passed!.
   return EXIT_SUCCESS;
 }
