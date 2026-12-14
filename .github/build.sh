@@ -2,6 +2,7 @@
 
 # Global Settings.
 BASE_NAME='libloss';
+MARCH=${MARCH:-native};   # The gcc -march target; the release workflow sets x86-64-v2.
 PROJECT_PATH=$(pwd);
 CODE_SEARCH_PATHS="$PROJECT_PATH/include $PROJECT_PATH/tests"; # The subdirectories that will contain all you source files (*.h, *.hpp, *.c, *.cpp, etc.)
 BUILD_PATH="$PROJECT_PATH/build"; # This is the subdirectory where the compiler will create the binary files and the final executable.
@@ -24,7 +25,7 @@ rm -rf $BIN_PATH && mkdir -p $BIN_PATH;
 # Build the project.
 cd $BUILD_PATH;
 
-gcc -g -fpic -save-temps -Wall -Werror -pedantic-errors -o $APP_NAME $FILES_TO_COMPILE -lm;
+gcc -march="$MARCH" -g -fpic -save-temps -Wall -Werror -pedantic-errors -o $APP_NAME $FILES_TO_COMPILE -lm;
 if [ $? -ne 0 ]
 then
   echo "Compile Failed!"
