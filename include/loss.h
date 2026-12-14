@@ -67,7 +67,7 @@ static inline double iquadratic_loss_derivative(double y, double y_hat) {
  */
 static inline float iquadratic_lossf(float y, float y_hat) {
    float diff = y - y_hat;
-   return 0.5 * diff * diff;
+   return 0.5f * diff * diff;
 }
 
 /**

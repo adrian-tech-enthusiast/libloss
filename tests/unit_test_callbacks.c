@@ -27,9 +27,9 @@ int unit_test_callback(double input1, double input2, double expected_output, con
  */
 int unit_test_callbackf(float input1, float input2, float expected_output, const char *callback_name, float (*callback)(float, float)) {
   float result = callback(input1, input2);
-  printf("%s(%.1f, %.1f):\n", callback_name, input1, input2);
-  printf("  Expected: %.11f \n", expected_output);
-  printf("  Got:      %.11f \n", result);
+  printf("%s(%.1f, %.1f):\n", callback_name, (double)input1, (double)input2);
+  printf("  Expected: %.11f \n", (double)expected_output);
+  printf("  Got:      %.11f \n", (double)result);
   // Use a small tolerance for floating-point comparison.
   printf("  Result:   ");
   if (fabs(result - expected_output) < 0.0000001) {
@@ -51,7 +51,7 @@ int unit_test_callbackl(long double input1, long double input2, long double expe
   printf("  Got:      %.11Lf \n", result);
   // Use a small tolerance for floating-point comparison.
   printf("  Result:   ");
-  if (fabs(result - expected_output) < 0.0000000000001) {
+  if (fabsl(result - expected_output) < 0.0000000000001) {
     printf("Test Passed\n\n");
     return EXIT_SUCCESS;
   } else {
