@@ -30,8 +30,8 @@ jobs:
         run: |
           .github/build.sh
 
-      - name: Attach the release files
+      - name: Attach the public header
         run: |
-          gh release upload "${{ github.event.release.tag_name }}" bin/libloss.so bin/libloss.a --clobber
+          gh release upload "${{ github.event.release.tag_name }}" include/loss.h --clobber
         env:
           GH_TOKEN: ${{ github.token }}

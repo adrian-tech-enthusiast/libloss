@@ -37,19 +37,12 @@ if [ -f "$APP_FILE" ]; then
   chmod +w $APP_FILE;
 fi
 
-# Get list of object files in the build directory.
-OBJ_FILES=$(find . -type f -name "*.o" -not -path '*/\.*' | sed 's/^\.\///g' | sort);
+# The library is header-only: every function is static inline in include/loss.h,
+# so there is no library code to archive; the build produces only the test app,
+# and the release attaches the public header (issue #5).
 
-# Create single shared library file from the object module(s)
-gcc -shared -Wl,-soname,$BASE_NAME.so -o $BASE_NAME.so $OBJ_FILES;
-
-# Create the static library (archive) from the the object files using the ar tool.
-ar rcs $BASE_NAME.a $OBJ_FILES;
-
-# Move executables and libraries files to the bin directory.
+# Move the executable to the bin directory.
 mv $APP_NAME $BIN_PATH;
-mv $BASE_NAME.so $BIN_PATH;
-mv $BASE_NAME.a $BIN_PATH;
 
 # Go back to the root of the project.
 cd $PROJECT_PATH;
