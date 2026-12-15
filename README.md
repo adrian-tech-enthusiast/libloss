@@ -27,39 +27,17 @@ guidance on how to implement each function within your neural networks.
 
 ## Installation
 
-To make sure you obtain the most updated stable version
-of [shared library](https://en.wikipedia.org/wiki/Library_(computing)#Shared_libraries)(a DLL in Windows or .so in
-Unix/Linux), you’ll download this software from
-its [official Github repository](https://github.com/adrian-tech-enthusiast/libloss).
+`Lib Loss` is a header-only library: every function is defined inline in the public header
+`loss.h`. There is no library binary to download, link or load, so installing `Lib Loss`
+means copying that header into one of the C compiler's search paths.
 
 First, confirm the latest version available in
 their [releases page](https://github.com/adrian-tech-enthusiast/libloss/releases). At the time of this writing,
 the most current stable version is `1.0.0`.
 
-1. The following command will download the `1.0.0` release and save the shared library file at
-   /usr/local/lib/libloss.so, which will make this library globally accessible to clients:
-
-    ```bash
-    sudo curl -L "https://github.com/adrian-tech-enthusiast/libloss/releases/download/v1.0.0/libloss.so" -o /usr/local/lib/libloss.so
-    ```
-
-2. Next, We need to tell the loader it is available for use, so let us update the cache, invoke the `ldconfig` utility,
-   which configures the system's dynamic loader. This configuration ensures that the loader will find the newly
-   published library:
-
-    ```bash
-    sudo ldconfig;
-    ```
-
-   That should create a link to our shared library and update the cache so it is available for immediate use. To verify
-   you can run:
-
-    ```bash
-    ldconfig -p | grep loss
-    ```
-
-3. Copy the library header file(`loss.h`) to where it can be included in one of the C compiler's search path.
-   Typical locations are `/usr/include` and `/usr/local/include`;
+1. Copy the library header file(`loss.h`) to where it can be included in one of the C compiler's search path.
+   Typical locations are `/usr/include` and `/usr/local/include`; releases attach the header, and the repository
+   at the tag holds it at `include/loss.h`. For the version named above:
 
     ```bash
     sudo curl -L "https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/v1.0.0/include/loss.h" -o /usr/local/include/loss.h;
@@ -74,11 +52,11 @@ the most current stable version is `1.0.0`.
    Without this `#include`, the compiler would complain about missing declarations for functions provided by the C
    Loss Library.
 
-4. Finally, in order to compile your code with the library, add the link flag to the library during the compilation of
-   your C project:
+2. Finally, in order to compile your code with the library, compile your C project as usual; the header-only
+   library needs no link flag:
 
     ```bash
-    gcc -o tester tester.c -lloss
+    gcc -o tester tester.c
     ```
 
 ## Example Usage
@@ -119,10 +97,11 @@ int main() {
 To compile your program, you might use a command like this, depending on your setup:
 
 ```bash
-gcc -o my_neural_network my_neural_network.c -lloss
+gcc -o my_neural_network my_neural_network.c
 ```
 
-Replace `my_neural_network.c` with the name of your source file. Make sure that the loss library is correctly linked.
+Replace `my_neural_network.c` with the name of your source file. The header-only library
+needs no link flag.
 
 #### Additional Tips
 
