@@ -21,6 +21,9 @@
 #   -pedantic-errors.
 # - VALGRIND_FLAGS: Fail on any error, report every leak kind, and track where
 #   uninitialized values come from.
+# - LIBLOSS_UNDER_VALGRIND: Exported for the test app; the app reads it and
+#   skips the cases Valgrind cannot judge, because it computes long double
+#   arithmetic at double precision.
 # - CODE_SEARCH_PATHS: Search paths for the library and test code.
 # - BUILD_PATH: Build directory for this job.
 
@@ -36,6 +39,7 @@ BASE_NAME='libloss';   # Base name for the project.
 MARCH=${MARCH:-x86-64-v2};   # The gcc -march target; Valgrind needs the portable one.
 FAMILY_WARNING_FLAGS='-Wextra -Werror=return-mismatch -Werror=int-conversion -Werror=implicit-function-declaration -Werror=incompatible-pointer-types -Wconversion -Wdouble-promotion -Wformat=2 -Wformat-overflow=2 -Wformat-truncation=2 -Wwrite-strings -Wcast-qual -Wmissing-prototypes -Wmissing-declarations -Wstrict-prototypes -Wold-style-definition -Wshadow -Wnull-dereference -Wcast-align=strict -Wpointer-arith -Wundef -Wvla -Walloca -Wredundant-decls -Wjump-misses-init -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Winit-self -Warray-bounds=2 -Wshift-overflow=2 -Wstringop-overflow=4 -Wbad-function-cast -Wnested-externs';   # The family's gcc warnings, on top of -Wall -Werror -pedantic-errors.
 VALGRIND_FLAGS='--error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite,indirect --track-origins=yes';   # Fail on any error; report definite and indirect leaks.
+export LIBLOSS_UNDER_VALGRIND=1;   # The test app reads this and skips the cases Valgrind cannot judge.
 APP_NAME="$BASE_NAME.app";
 
 # Search paths for library and test code.

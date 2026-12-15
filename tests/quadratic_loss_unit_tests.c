@@ -157,11 +157,18 @@ int run_quadratic_loss_unit_tests() {
   // the tolerance at long double precision but rounding up to exactly the
   // tolerance when converted to double. The long double comparison passes the
   // case; a comparison through fabs fails it. This case fails with fabs and
-  // passes with fabsl. It is an exact literal because nextafterl, which would
-  // compute it, misbehaved under Valgrind.
-  long double below_tolerance = 0xe.12e13424bb40fffp-47L;
-  if (unit_test_iquadratic_lossl_derivative(0.0L, below_tolerance, 0.0L) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
+  // passes with fabsl.
+  // Valgrind computes long double arithmetic at double precision, so it
+  // cannot tell the two precisions apart and the case would fail there.
+  // valgrind-tests.sh sets LIBLOSS_UNDER_VALGRIND; when it is set the case
+  // prints one line and is skipped, and every other case still runs.
+  if (getenv("LIBLOSS_UNDER_VALGRIND") != NULL) {
+    printf("iquadratic_lossl_derivative precision boundary case: skipped under Valgrind, which computes long double arithmetic at double precision\n");
+  } else {
+    long double below_tolerance = 0xe.12e13424bb40fffp-47L;
+    if (unit_test_iquadratic_lossl_derivative(0.0L, below_tolerance, 0.0L) == EXIT_FAILURE) {
+      return EXIT_FAILURE;
+    }
   }
   // Tests Passed!.
   return EXIT_SUCCESS;
