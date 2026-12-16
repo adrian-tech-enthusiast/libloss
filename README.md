@@ -109,6 +109,20 @@ needs no link flag.
 - Refer to the `Lib Loss` documentation for more advanced usage, including other available loss functions
   and performance considerations.
 
+## Available Loss Functions
+
+Every loss function comes in three precisions: `double` (no suffix), `float` (`f` suffix) and `long double` (`l` suffix),
+and every loss has its derivative under the `_derivative` suffix.
+
+- **Quadratic loss**: `iquadratic_loss(y, y_hat)` and `iquadratic_loss_derivative(y, y_hat)`.
+- **Binary cross-entropy**: `ibinary_cross_entropy(y, logit)` and `ibinary_cross_entropy_derivative(y, logit)`,
+  computed from the logit, so they stay finite for large logits.
+- **Softmax cross-entropy**: `isoftmax_cross_entropy(logits, len, target)` and
+  `isoftmax_cross_entropy_derivative(logits, len, target, output)`, computed from the logits, so they stay
+  finite for large logits; the derivative writes the gradient into `output`.
+
+Each function has known-answer tests in `tests/`; `.github/build.sh` builds the library and runs them.
+
 ## Contributions
 
 Contributions are what make the open-source community such an amazing place to learn, inspire, and create. Any
