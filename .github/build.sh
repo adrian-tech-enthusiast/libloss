@@ -3,6 +3,7 @@
 # Global Settings.
 BASE_NAME='libloss';
 MARCH=${MARCH:-native};   # The gcc -march target; the release workflow sets x86-64-v2.
+FAMILY_WARNING_FLAGS='-Wextra -Werror=return-mismatch -Werror=int-conversion -Werror=implicit-function-declaration -Werror=incompatible-pointer-types -Wconversion -Wdouble-promotion -Wformat=2 -Wformat-overflow=2 -Wformat-truncation=2 -Wwrite-strings -Wcast-qual -Wmissing-prototypes -Wmissing-declarations -Wstrict-prototypes -Wold-style-definition -Wshadow -Wnull-dereference -Wcast-align=strict -Wpointer-arith -Wundef -Wvla -Walloca -Wredundant-decls -Wjump-misses-init -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Winit-self -Warray-bounds=2 -Wshift-overflow=2 -Wstringop-overflow=4 -Wbad-function-cast -Wnested-externs';   # The family's gcc warnings, on top of -Wall -Werror -pedantic-errors.
 PROJECT_PATH=$(pwd);
 CODE_SEARCH_PATHS="$PROJECT_PATH/include $PROJECT_PATH/tests"; # The subdirectories that will contain all you source files (*.h, *.hpp, *.c, *.cpp, etc.)
 BUILD_PATH="$PROJECT_PATH/build"; # This is the subdirectory where the compiler will create the binary files and the final executable.
@@ -25,7 +26,7 @@ rm -rf $BIN_PATH && mkdir -p $BIN_PATH;
 # Build the project.
 cd $BUILD_PATH;
 
-gcc -march="$MARCH" -g -fpic -save-temps -Wall -Werror -pedantic-errors -o $APP_NAME $FILES_TO_COMPILE -lm;
+gcc -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS -o $APP_NAME $FILES_TO_COMPILE -lm;
 if [ $? -ne 0 ]
 then
   echo "Compile Failed!"

@@ -16,6 +16,8 @@
 # - BASE_NAME: Base name for the project.
 # - PROJECT_PATH: Root path of the project.
 # - MARCH: The gcc -march target.
+# - FAMILY_WARNING_FLAGS: The family's gcc warnings, on top of -Wall -Werror
+#   -pedantic-errors.
 # - SANITIZER_FLAGS: The sanitizers to build with; LeakSanitizer runs at exit
 #   with AddressSanitizer, and -fno-sanitize-recover=all turns every finding
 #   into a failure.
@@ -32,6 +34,7 @@ PROJECT_PATH=$(dirname "$script_dir");
 # Global settings.
 BASE_NAME='libloss';   # Base name for the project.
 MARCH=${MARCH:-x86-64-v2};   # The gcc -march target; portable, so the run does not depend on the machine's CPU.
+FAMILY_WARNING_FLAGS='-Wextra -Werror=return-mismatch -Werror=int-conversion -Werror=implicit-function-declaration -Werror=incompatible-pointer-types -Wconversion -Wdouble-promotion -Wformat=2 -Wformat-overflow=2 -Wformat-truncation=2 -Wwrite-strings -Wcast-qual -Wmissing-prototypes -Wmissing-declarations -Wstrict-prototypes -Wold-style-definition -Wshadow -Wnull-dereference -Wcast-align=strict -Wpointer-arith -Wundef -Wvla -Walloca -Wredundant-decls -Wjump-misses-init -Wlogical-op -Wduplicated-cond -Wduplicated-branches -Winit-self -Warray-bounds=2 -Wshift-overflow=2 -Wstringop-overflow=4 -Wbad-function-cast -Wnested-externs';   # The family's gcc warnings, on top of -Wall -Werror -pedantic-errors.
 SANITIZER_FLAGS='-fsanitize=address,undefined -fno-sanitize-recover=all';   # The sanitizers to build with.
 APP_NAME="$BASE_NAME.app";
 
@@ -53,7 +56,7 @@ files_to_compile="$header_files_to_compile $source_files_to_compile";
 cd "$BUILD_PATH" || exit;
 
 # Compile the test app with the sanitizers.
-gcc -march="$MARCH" -g -fpic -save-temps -Wall -Werror -pedantic-errors $SANITIZER_FLAGS -o "$APP_NAME" $files_to_compile -lm;
+gcc -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS $SANITIZER_FLAGS -o "$APP_NAME" $files_to_compile -lm;
 if [ $? -ne 0 ]; then
   echo "Sanitizer Compile Failed!";
   exit 1;
