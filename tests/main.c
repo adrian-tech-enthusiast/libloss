@@ -1,5 +1,7 @@
 #include <stdlib.h>
 #include "quadratic_loss_unit_tests.h"
+#include "binary_cross_entropy_unit_tests.h"
+#include "softmax_cross_entropy_unit_tests.h"
 
 /**
  * Main Unit Testing controller function.
@@ -17,6 +19,14 @@ int main(int argc, char const *argv[]) {
   (void)argc;
   (void)argv;
   if (run_quadratic_loss_unit_tests() == EXIT_FAILURE) {
+    // Unit tests failed.
+    return EXIT_FAILURE;
+  }
+  if (run_binary_cross_entropy_unit_tests() == EXIT_FAILURE) {
+    // Unit tests failed.
+    return EXIT_FAILURE;
+  }
+  if (run_softmax_cross_entropy_unit_tests() == EXIT_FAILURE) {
     // Unit tests failed.
     return EXIT_FAILURE;
   }
