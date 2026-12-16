@@ -1,0 +1,67 @@
+#!/bin/bash
+#
+# @file valgrind-tests.sh
+# @brief Script to build the test app without the sanitizers and run it under Valgrind.
+#
+# This script compiles the test app without the sanitizers, for the portable
+# target -march=x86-64-v2, because Valgrind cannot handle every -march=native
+# instruction. It then runs the test app under Valgrind's Memcheck, and fails
+# on any Memcheck error, including definite and indirect leaks and reads of
+# uninitialized memory.
+#
+# @usage
+# Run this script from the root of your project:
+#   .github/valgrind-tests.sh;
+#
+# Global settings:
+# - BASE_NAME: Base name for the project.
+# - PROJECT_PATH: Root path of the project.
+# - MARCH: The gcc -march target; Valgrind needs the portable one.
+# - VALGRIND_FLAGS: Fail on any error, report every leak kind, and track where
+#   uninitialized values come from.
+# - CODE_SEARCH_PATHS: Search paths for the library and test code.
+# - BUILD_PATH: Build directory for this job.
+
+# Determine the directory of the script.
+script_path=$(readlink -f "$0");
+script_dir=$(dirname "$script_path");
+
+# Root path of the project.
+PROJECT_PATH=$(dirname "$script_dir");
+
+# Global settings.
+BASE_NAME='libloss';   # Base name for the project.
+MARCH=${MARCH:-x86-64-v2};   # The gcc -march target; Valgrind needs the portable one.
+VALGRIND_FLAGS='--error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite,indirect --track-origins=yes';   # Fail on any error; report definite and indirect leaks.
+APP_NAME="$BASE_NAME.app";
+
+# Search paths for library and test code.
+CODE_SEARCH_PATHS="$PROJECT_PATH/include $PROJECT_PATH/tests";
+
+# Build path for this job.
+BUILD_PATH="$PROJECT_PATH/build/valgrind";
+
+# Clean up the build directory before the build.
+rm -rf "$BUILD_PATH" && mkdir -p "$BUILD_PATH";
+
+# Get the list of code files to compile.
+header_files_to_compile=$(find $CODE_SEARCH_PATHS -maxdepth 3 -type f -name "*.h" -not -path '*/\.*' | sort);
+source_files_to_compile=$(find $CODE_SEARCH_PATHS -maxdepth 3 -type f -name "*.c" -not -path '*/\.*' | sort);
+files_to_compile="$header_files_to_compile $source_files_to_compile";
+
+# Go to the build path, so the -save-temps files stay inside it.
+cd "$BUILD_PATH" || exit;
+
+# Compile the test app, without the sanitizers.
+gcc -march="$MARCH" -g -fpic -save-temps -Wall -Werror -pedantic-errors -o "$APP_NAME" $files_to_compile -lm;
+if [ $? -ne 0 ]; then
+  echo "Valgrind Compile Failed!";
+  exit 1;
+fi
+
+# Run the test app under Valgrind's Memcheck.
+valgrind $VALGRIND_FLAGS "$BUILD_PATH/$APP_NAME";
+if [ $? -ne 0 ]; then
+  echo "Valgrind Tests Failed!";
+  exit 1;
+fi
