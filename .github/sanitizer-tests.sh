@@ -62,7 +62,7 @@ files_to_compile="$header_files_to_compile $source_files_to_compile";
 cd "$BUILD_PATH" || exit;
 
 # Compile the test app with the sanitizers.
-gcc -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS -I"$PROJECT_PATH/deps" $SANITIZER_FLAGS -o "$APP_NAME" $files_to_compile -lm;
+gcc -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -std=c11 -pedantic-errors $FAMILY_WARNING_FLAGS -I"$PROJECT_PATH/deps" $SANITIZER_FLAGS -o "$APP_NAME" $files_to_compile -lm;
 if [ $? -ne 0 ]; then
   echo "Sanitizer Compile Failed!";
   exit 1;
