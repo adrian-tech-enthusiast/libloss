@@ -547,6 +547,7 @@ static int unit_test_softmax_cross_entropy_loss_cases_double(void) {
   double logits_e[] = {1000.0, 1000.0, 1000.0};
   double logits_f[] = {-1000.0, -1000.0, -1000.0};
   double logits_g[] = {0.0};
+  double logits_h[] = {1000.0, -1000.0};
   // Loss of {1, 2, 3} at target 2: ln(e + e^2 + e^3) - 3.
   if (unit_test_isoftmax_cross_entropy(logits_a, 3, 2, 0.407605964444380304) == EXIT_FAILURE) {
     return EXIT_FAILURE;
@@ -575,6 +576,11 @@ static int unit_test_softmax_cross_entropy_loss_cases_double(void) {
   if (unit_test_isoftmax_cross_entropy(logits_g, 1, 0, 0.0) == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
+  // Loss of {1000, -1000} at target 1: 2000; -log(softmax(logits)[target])
+  // would underflow to infinity here.
+  if (unit_test_isoftmax_cross_entropy(logits_h, 2, 1, 2000.0) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
   return EXIT_SUCCESS;
 }
 
@@ -594,6 +600,7 @@ static int unit_test_softmax_cross_entropy_loss_cases_float(void) {
   float logits_e[] = {1000.0f, 1000.0f, 1000.0f};
   float logits_f[] = {-1000.0f, -1000.0f, -1000.0f};
   float logits_g[] = {0.0f};
+  float logits_h[] = {1000.0f, -1000.0f};
   // Loss of {1, 2, 3} at target 2: ln(e + e^2 + e^3) - 3.
   if (unit_test_isoftmax_cross_entropyf(logits_a, 3, 2, 0.407605964f) == EXIT_FAILURE) {
     return EXIT_FAILURE;
@@ -622,6 +629,11 @@ static int unit_test_softmax_cross_entropy_loss_cases_float(void) {
   if (unit_test_isoftmax_cross_entropyf(logits_g, 1, 0, 0.0f) == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
+  // Loss of {1000, -1000} at target 1: 2000; -log(softmax(logits)[target])
+  // would underflow to infinity here.
+  if (unit_test_isoftmax_cross_entropyf(logits_h, 2, 1, 2000.0f) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
   return EXIT_SUCCESS;
 }
 
@@ -641,6 +653,7 @@ static int unit_test_softmax_cross_entropy_loss_cases_long_double(void) {
   long double logits_e[] = {1000.0L, 1000.0L, 1000.0L};
   long double logits_f[] = {-1000.0L, -1000.0L, -1000.0L};
   long double logits_g[] = {0.0L};
+  long double logits_h[] = {1000.0L, -1000.0L};
   // Loss of {1, 2, 3} at target 2: ln(e + e^2 + e^3) - 3.
   if (unit_test_isoftmax_cross_entropyl(logits_a, 3, 2, 0.4076059644443803044829L) == EXIT_FAILURE) {
     return EXIT_FAILURE;
@@ -667,6 +680,11 @@ static int unit_test_softmax_cross_entropy_loss_cases_long_double(void) {
   }
   // Loss of the one-element vector {0} at target 0: 0.
   if (unit_test_isoftmax_cross_entropyl(logits_g, 1, 0, 0.0L) == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  // Loss of {1000, -1000} at target 1: 2000; -log(softmax(logits)[target])
+  // would underflow to infinity here.
+  if (unit_test_isoftmax_cross_entropyl(logits_h, 2, 1, 2000.0L) == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   return EXIT_SUCCESS;

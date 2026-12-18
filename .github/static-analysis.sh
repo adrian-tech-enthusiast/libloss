@@ -42,6 +42,12 @@ CODE_SEARCH_PATHS="$PROJECT_PATH/include $PROJECT_PATH/tests";
 # Build path for this job.
 BUILD_PATH="$PROJECT_PATH/build/analyzer";
 
+# Ensure the libactivation dependency is installed locally: the derivatives in
+# loss.h call its static inline functions.
+if [ ! -f "$PROJECT_PATH/deps/activation.h" ]; then
+  "$script_dir/install_from_remote.sh";
+fi
+
 # Clean up the build directory before the build.
 rm -rf "$BUILD_PATH" && mkdir -p "$BUILD_PATH";
 
@@ -54,7 +60,7 @@ files_to_compile="$header_files_to_compile $source_files_to_compile";
 cd "$BUILD_PATH" || exit;
 
 # Compile the test app with the static analyzer.
-gcc -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS $ANALYZER_FLAGS -o "$APP_NAME" $files_to_compile -lm;
+gcc -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS -I"$PROJECT_PATH/deps" $ANALYZER_FLAGS -o "$APP_NAME" $files_to_compile -lm;
 if [ $? -ne 0 ]; then
   echo "Static Analysis Compile Failed!";
   exit 1;

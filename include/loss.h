@@ -3,6 +3,7 @@
 
 #include <math.h>
 #include <stddef.h>
+#include "activation.h"
 
 /**
  * Mean Square Error / Quadratic Loss Function.
@@ -136,6 +137,10 @@ static inline long double iquadratic_lossl_derivative(long double y, long double
  * max(logit, 0) - logit * y + log1p(exp(-|logit|)) for the loss: the exponential's
  * argument is never positive, so both stay finite for any logit.
  *
+ * The loss keeps its own stable form, because log1p(exp(-|logit|)) is neither a
+ * sigmoid nor a softmax; only the derivative reuses the activation library's
+ * isigmoid.
+ *
  * @see https://en.wikipedia.org/wiki/Cross_entropy
  */
 
@@ -174,6 +179,8 @@ static inline double ibinary_cross_entropy(double y, double logit) {
  *
  * Formula: ibinary_cross_entropy_derivative(y, logit) = sigmoid(logit) - y
  *
+ * The sigmoid comes from the activation library's isigmoid.
+ *
  * @param double y
  *   The expected value, in the range [0, 1].
  * @param double logit
@@ -183,19 +190,11 @@ static inline double ibinary_cross_entropy(double y, double logit) {
  *   The derivative of the binary cross-entropy loss as a double.
  */
 static inline double ibinary_cross_entropy_derivative(double y, double logit) {
-  // The derivative with respect to the logit is sigmoid(logit) - y.
-  // The piecewise sigmoid cannot overflow: exp()'s argument is never positive.
-  double sigmoid_of_logit;
-  if (logit >= 0.0) {
-    double negative_logit = -logit;
-    double decay_term = exp(negative_logit);
-    double denominator = 1.0 + decay_term;
-    sigmoid_of_logit = 1.0 / denominator;
-  } else {
-    double logit_exponential = exp(logit);
-    double denominator = 1.0 + logit_exponential;
-    sigmoid_of_logit = logit_exponential / denominator;
-  }
+  // The derivative with respect to the logit is sigmoid(logit) - y, with the
+  // activation library's sigmoid: for a large negative logit, the exponential
+  // overflows to infinity, and the division gives zero, so the sigmoid stays
+  // finite.
+  double sigmoid_of_logit = isigmoid(logit);
   double derivative = sigmoid_of_logit - y;
   return derivative;
 }
@@ -235,6 +234,8 @@ static inline float ibinary_cross_entropyf(float y, float logit) {
  *
  * Formula: ibinary_cross_entropyf_derivative(y, logit) = sigmoidf(logit) - y
  *
+ * The sigmoid comes from the activation library's isigmoidf.
+ *
  * @param float y
  *   The expected value, in the range [0, 1].
  * @param float logit
@@ -244,19 +245,11 @@ static inline float ibinary_cross_entropyf(float y, float logit) {
  *   The derivative of the binary cross-entropy loss as a float.
  */
 static inline float ibinary_cross_entropyf_derivative(float y, float logit) {
-  // The derivative with respect to the logit is sigmoid(logit) - y.
-  // The piecewise sigmoid cannot overflow: expf()'s argument is never positive.
-  float sigmoid_of_logit;
-  if (logit >= 0.0f) {
-    float negative_logit = -logit;
-    float decay_term = expf(negative_logit);
-    float denominator = 1.0f + decay_term;
-    sigmoid_of_logit = 1.0f / denominator;
-  } else {
-    float logit_exponential = expf(logit);
-    float denominator = 1.0f + logit_exponential;
-    sigmoid_of_logit = logit_exponential / denominator;
-  }
+  // The derivative with respect to the logit is sigmoid(logit) - y, with the
+  // activation library's sigmoid: for a large negative logit, the exponential
+  // overflows to infinity, and the division gives zero, so the sigmoid stays
+  // finite.
+  float sigmoid_of_logit = isigmoidf(logit);
   float derivative = sigmoid_of_logit - y;
   return derivative;
 }
@@ -296,6 +289,8 @@ static inline long double ibinary_cross_entropyl(long double y, long double logi
  *
  * Formula: ibinary_cross_entropyl_derivative(y, logit) = sigmoidl(logit) - y
  *
+ * The sigmoid comes from the activation library's isigmoidl.
+ *
  * @param long double y
  *   The expected value, in the range [0, 1].
  * @param long double logit
@@ -305,19 +300,11 @@ static inline long double ibinary_cross_entropyl(long double y, long double logi
  *   The derivative of the binary cross-entropy loss as a long double.
  */
 static inline long double ibinary_cross_entropyl_derivative(long double y, long double logit) {
-  // The derivative with respect to the logit is sigmoid(logit) - y.
-  // The piecewise sigmoid cannot overflow: exp()'s argument is never positive.
-  long double sigmoid_of_logit;
-  if (logit >= 0.0L) {
-    long double negative_logit = -logit;
-    long double decay_term = expl(negative_logit);
-    long double denominator = 1.0L + decay_term;
-    sigmoid_of_logit = 1.0L / denominator;
-  } else {
-    long double logit_exponential = expl(logit);
-    long double denominator = 1.0L + logit_exponential;
-    sigmoid_of_logit = logit_exponential / denominator;
-  }
+  // The derivative with respect to the logit is sigmoid(logit) - y, with the
+  // activation library's sigmoid: for a large negative logit, the exponential
+  // overflows to infinity, and the division gives zero, so the sigmoid stays
+  // finite.
+  long double sigmoid_of_logit = isigmoidl(logit);
   long double derivative = sigmoid_of_logit - y;
   return derivative;
 }
@@ -337,6 +324,11 @@ static inline long double ibinary_cross_entropyl_derivative(long double y, long 
  *
  * Both functions compute from the logits with the largest logit subtracted before
  * exponentiating, so they stay finite for large logits.
+ *
+ * The loss keeps its own stable form, because -log(softmax(logits)[target])
+ * would lose the stability: for the logits {1000, -1000} and target 1, the
+ * softmax underflows to 0 and its log gives infinity, where the loss is 2000;
+ * only the derivative reuses the activation library's isoftmax.
  *
  * @see https://en.wikipedia.org/wiki/Cross_entropy
  */
@@ -393,8 +385,9 @@ static inline double isoftmax_cross_entropy(const double *logits, int len, int t
  * Formula: isoftmax_cross_entropy_derivative(logits, len, target, output)[i] = softmax(logits)[i] - (i == target)
  *
  * The gradient, softmax(logits) - onehot(target), is written into output. The
- * largest logit is subtracted before exponentiating, so the gradient stays finite
- * for large logits. The arguments must satisfy len >= 1 and 0 <= target < len.
+ * softmax comes from the activation library's isoftmax, which subtracts the
+ * largest logit before exponentiating, so the gradient stays finite for large
+ * logits. The arguments must satisfy len >= 1 and 0 <= target < len.
  *
  * @param const double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
@@ -415,29 +408,12 @@ static inline double *isoftmax_cross_entropy_derivative(const double *logits, in
   if (len < 1 || target < 0 || target >= len) {
     return NULL;
   }
-  // The gradient is softmax(logits) - onehot(target). Subtract the largest logit
-  // so no exponential overflows.
-  double max_logit = logits[0];
-  for (int i = 1; i < len; i++) {
-    if (logits[i] > max_logit) {
-      max_logit = logits[i];
-    }
-  }
-  // Store the exponentials of the shifted logits in output, and sum them.
-  double exponential_sum = 0.0;
-  for (int i = 0; i < len; i++) {
-    double shifted_logit = logits[i] - max_logit;
-    double shifted_exponential = exp(shifted_logit);
-    output[i] = shifted_exponential;
-    exponential_sum += shifted_exponential;
-  }
-  // Divide by the sum to get the probabilities.
-  for (int i = 0; i < len; i++) {
-    output[i] /= exponential_sum;
-  }
-  // The gradient subtracts one from the target's probability.
-  output[target] -= 1.0;
-  return output;
+  // The gradient is the softmax of the logits, minus one at the target's index;
+  // the activation library's softmax subtracts the largest logit before
+  // exponentiating, so no exponential overflows.
+  double *probabilities = isoftmax(logits, output, len);
+  probabilities[target] -= 1.0;
+  return probabilities;
 }
 
 /**
@@ -492,8 +468,9 @@ static inline float isoftmax_cross_entropyf(const float *logits, int len, int ta
  * Formula: isoftmax_cross_entropyf_derivative(logits, len, target, output)[i] = softmax(logits)[i] - (i == target)
  *
  * The gradient, softmax(logits) - onehot(target), is written into output. The
- * largest logit is subtracted before exponentiating, so the gradient stays finite
- * for large logits. The arguments must satisfy len >= 1 and 0 <= target < len.
+ * softmax comes from the activation library's isoftmaxf, which subtracts the
+ * largest logit before exponentiating, so the gradient stays finite for large
+ * logits. The arguments must satisfy len >= 1 and 0 <= target < len.
  *
  * @param const float *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
@@ -514,29 +491,12 @@ static inline float *isoftmax_cross_entropyf_derivative(const float *logits, int
   if (len < 1 || target < 0 || target >= len) {
     return NULL;
   }
-  // The gradient is softmax(logits) - onehot(target). Subtract the largest logit
-  // so no exponential overflows.
-  float max_logit = logits[0];
-  for (int i = 1; i < len; i++) {
-    if (logits[i] > max_logit) {
-      max_logit = logits[i];
-    }
-  }
-  // Store the exponentials of the shifted logits in output, and sum them.
-  float exponential_sum = 0.0f;
-  for (int i = 0; i < len; i++) {
-    float shifted_logit = logits[i] - max_logit;
-    float shifted_exponential = expf(shifted_logit);
-    output[i] = shifted_exponential;
-    exponential_sum += shifted_exponential;
-  }
-  // Divide by the sum to get the probabilities.
-  for (int i = 0; i < len; i++) {
-    output[i] /= exponential_sum;
-  }
-  // The gradient subtracts one from the target's probability.
-  output[target] -= 1.0f;
-  return output;
+  // The gradient is the softmax of the logits, minus one at the target's index;
+  // the activation library's softmax subtracts the largest logit before
+  // exponentiating, so no exponential overflows.
+  float *probabilities = isoftmaxf(logits, output, len);
+  probabilities[target] -= 1.0f;
+  return probabilities;
 }
 
 /**
@@ -591,8 +551,9 @@ static inline long double isoftmax_cross_entropyl(const long double *logits, int
  * Formula: isoftmax_cross_entropyl_derivative(logits, len, target, output)[i] = softmax(logits)[i] - (i == target)
  *
  * The gradient, softmax(logits) - onehot(target), is written into output. The
- * largest logit is subtracted before exponentiating, so the gradient stays finite
- * for large logits. The arguments must satisfy len >= 1 and 0 <= target < len.
+ * softmax comes from the activation library's isoftmaxl, which subtracts the
+ * largest logit before exponentiating, so the gradient stays finite for large
+ * logits. The arguments must satisfy len >= 1 and 0 <= target < len.
  *
  * @param const long double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
@@ -613,29 +574,12 @@ static inline long double *isoftmax_cross_entropyl_derivative(const long double 
   if (len < 1 || target < 0 || target >= len) {
     return NULL;
   }
-  // The gradient is softmax(logits) - onehot(target). Subtract the largest logit
-  // so no exponential overflows.
-  long double max_logit = logits[0];
-  for (int i = 1; i < len; i++) {
-    if (logits[i] > max_logit) {
-      max_logit = logits[i];
-    }
-  }
-  // Store the exponentials of the shifted logits in output, and sum them.
-  long double exponential_sum = 0.0L;
-  for (int i = 0; i < len; i++) {
-    long double shifted_logit = logits[i] - max_logit;
-    long double shifted_exponential = expl(shifted_logit);
-    output[i] = shifted_exponential;
-    exponential_sum += shifted_exponential;
-  }
-  // Divide by the sum to get the probabilities.
-  for (int i = 0; i < len; i++) {
-    output[i] /= exponential_sum;
-  }
-  // The gradient subtracts one from the target's probability.
-  output[target] -= 1.0L;
-  return output;
+  // The gradient is the softmax of the logits, minus one at the target's index;
+  // the activation library's softmax subtracts the largest logit before
+  // exponentiating, so no exponential overflows.
+  long double *probabilities = isoftmaxl(logits, output, len);
+  probabilities[target] -= 1.0L;
+  return probabilities;
 }
 
 #endif /* QUADRATIC_LOSS_H */
