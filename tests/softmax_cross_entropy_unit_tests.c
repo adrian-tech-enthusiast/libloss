@@ -394,25 +394,25 @@ static int unit_test_softmax_cross_entropy_null_pointers_double(void) {
   double loss_at_null_logits = isoftmax_cross_entropy(NULL, 3, 0);
   int loss_is_nan = isnan(loss_at_null_logits);
   if (loss_is_nan == 0) {
-    printf("  Test Failed\n\n");
+    printf("  isoftmax_cross_entropy(NULL, 3, 0): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative with a NULL logits must give NULL and write nothing.
   double *gradient_at_null_logits = isoftmax_cross_entropy_derivative(NULL, 3, 0, output);
   if (gradient_at_null_logits != NULL) {
-    printf("  Test Failed\n\n");
+    printf("  isoftmax_cross_entropy_derivative(NULL, 3, 0, output): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative with a NULL output must give NULL.
   double *gradient_at_null_output = isoftmax_cross_entropy_derivative(logits, 3, 0, NULL);
   if (gradient_at_null_output != NULL) {
-    printf("  Test Failed\n\n");
+    printf("  isoftmax_cross_entropy_derivative(logits, 3, 0, NULL): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The refused calls must leave the output untouched.
   for (int k = 0; k < output_len; k++) {
     if (output[k] != sentinel) {
-      printf("  Test Failed\n\n");
+      printf("  output untouched after the refused calls: Test Failed\n\n");
       return EXIT_FAILURE;
     }
   }
@@ -438,25 +438,25 @@ static int unit_test_softmax_cross_entropy_null_pointers_float(void) {
   float loss_at_null_logits = isoftmax_cross_entropyf(NULL, 3, 0);
   int loss_is_nan = isnan(loss_at_null_logits);
   if (loss_is_nan == 0) {
-    printf("  Test Failed\n\n");
+    printf("  isoftmax_cross_entropyf(NULL, 3, 0): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative with a NULL logits must give NULL and write nothing.
   float *gradient_at_null_logits = isoftmax_cross_entropyf_derivative(NULL, 3, 0, output);
   if (gradient_at_null_logits != NULL) {
-    printf("  Test Failed\n\n");
+    printf("  isoftmax_cross_entropyf_derivative(NULL, 3, 0, output): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative with a NULL output must give NULL.
   float *gradient_at_null_output = isoftmax_cross_entropyf_derivative(logits, 3, 0, NULL);
   if (gradient_at_null_output != NULL) {
-    printf("  Test Failed\n\n");
+    printf("  isoftmax_cross_entropyf_derivative(logits, 3, 0, NULL): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The refused calls must leave the output untouched.
   for (int k = 0; k < output_len; k++) {
     if (output[k] != sentinel) {
-      printf("  Test Failed\n\n");
+      printf("  output untouched after the refused calls: Test Failed\n\n");
       return EXIT_FAILURE;
     }
   }
@@ -482,25 +482,25 @@ static int unit_test_softmax_cross_entropy_null_pointers_long_double(void) {
   long double loss_at_null_logits = isoftmax_cross_entropyl(NULL, 3, 0);
   int loss_is_nan = isnan(loss_at_null_logits);
   if (loss_is_nan == 0) {
-    printf("  Test Failed\n\n");
+    printf("  isoftmax_cross_entropyl(NULL, 3, 0): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative with a NULL logits must give NULL and write nothing.
   long double *gradient_at_null_logits = isoftmax_cross_entropyl_derivative(NULL, 3, 0, output);
   if (gradient_at_null_logits != NULL) {
-    printf("  Test Failed\n\n");
+    printf("  isoftmax_cross_entropyl_derivative(NULL, 3, 0, output): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative with a NULL output must give NULL.
   long double *gradient_at_null_output = isoftmax_cross_entropyl_derivative(logits, 3, 0, NULL);
   if (gradient_at_null_output != NULL) {
-    printf("  Test Failed\n\n");
+    printf("  isoftmax_cross_entropyl_derivative(logits, 3, 0, NULL): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The refused calls must leave the output untouched.
   for (int k = 0; k < output_len; k++) {
     if (output[k] != sentinel) {
-      printf("  Test Failed\n\n");
+      printf("  output untouched after the refused calls: Test Failed\n\n");
       return EXIT_FAILURE;
     }
   }
