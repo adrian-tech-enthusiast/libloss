@@ -7,6 +7,6 @@
  * @return int
  *   The constant that represent the exit status.
  */
-int run_softmax_cross_entropy_unit_tests();
+int run_softmax_cross_entropy_unit_tests(void);
 
 #endif

@@ -978,7 +978,7 @@ static int unit_test_softmax_cross_entropy_invalid_arguments_cases(void) {
 /**
  * {@inheritdoc}
  */
-int run_softmax_cross_entropy_unit_tests() {
+int run_softmax_cross_entropy_unit_tests(void) {
   printf("Testing the Softmax Cross-Entropy functions:\n");
   printf("---------------------------------------------\n");
   if (unit_test_softmax_cross_entropy_loss_cases_double() == EXIT_FAILURE) {

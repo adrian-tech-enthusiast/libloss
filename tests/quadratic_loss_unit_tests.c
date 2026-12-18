@@ -109,7 +109,7 @@ static int unit_test_iquadratic_lossl_derivative(long double x1, long double x2,
 /**
  * {@inheritdoc}
  */
-int run_quadratic_loss_unit_tests() {
+int run_quadratic_loss_unit_tests(void) {
   printf("Testing the Quadratic Loss functions:\n");
   printf("-------------------------------------\n");
   long double inputs_a[][3] = {
