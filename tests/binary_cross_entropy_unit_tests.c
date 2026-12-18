@@ -53,9 +53,8 @@ static int unit_test_ibinary_cross_entropyf(float x1, float x2, float expected) 
   printf("ibinary_cross_entropyf(%.1f, %.1f):\n", (double)x1, (double)x2);
   printf("  Expected: %.11f \n", (double)expected);
   printf("  Got:      %.11f \n", (double)result);
-  // The tolerance matches the float tolerance of the family's array tests: the
-  // float results of these formulas sit within about 1 ulp of the expected
-  // value, which is wider than 1e-7 carries across platforms.
+  // The float results land within about 1 ulp of the expected value, which is
+  // more than 1e-7 at these magnitudes, so the tolerance is 1e-6.
   printf("  Result:   ");
   float tolerance = 0.000001f;
   if (fabsf(result - expected) < tolerance) {
