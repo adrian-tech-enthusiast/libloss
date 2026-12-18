@@ -375,6 +375,141 @@ static int unit_test_softmax_cross_entropy_invalid_arguments_long_double(void) {
 }
 
 /**
+ * Unit testing for the NULL pointers of the softmax cross-entropy functions, in
+ * double.
+ *
+ * The loss must give NAN for a NULL logits, and the derivative must give NULL
+ * and write nothing for a NULL logits or a NULL output, instead of crashing.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_softmax_cross_entropy_null_pointers_double(void) {
+  printf("isoftmax_cross_entropy NULL pointers (double):\n");
+  double logits[] = {1.0, 2.0, 3.0};
+  // The sentinel marks the output elements the derivative must not write.
+  double sentinel = 99.0;
+  double output[] = {99.0, 99.0, 99.0};
+  int output_len = sizeof(output) / sizeof(double);
+  // The loss with a NULL logits must give NAN.
+  double loss_at_null_logits = isoftmax_cross_entropy(NULL, 3, 0);
+  int loss_is_nan = isnan(loss_at_null_logits);
+  if (loss_is_nan == 0) {
+    printf("  Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative with a NULL logits must give NULL and write nothing.
+  double *gradient_at_null_logits = isoftmax_cross_entropy_derivative(NULL, 3, 0, output);
+  if (gradient_at_null_logits != NULL) {
+    printf("  Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative with a NULL output must give NULL.
+  double *gradient_at_null_output = isoftmax_cross_entropy_derivative(logits, 3, 0, NULL);
+  if (gradient_at_null_output != NULL) {
+    printf("  Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The refused calls must leave the output untouched.
+  for (int k = 0; k < output_len; k++) {
+    if (output[k] != sentinel) {
+      printf("  Test Failed\n\n");
+      return EXIT_FAILURE;
+    }
+  }
+  printf("  All NULL pointer cases: Test Passed\n\n");
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Unit testing for the NULL pointers of the softmax cross-entropy functions, in
+ * float.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_softmax_cross_entropy_null_pointers_float(void) {
+  printf("isoftmax_cross_entropyf NULL pointers (float):\n");
+  float logits[] = {1.0f, 2.0f, 3.0f};
+  // The sentinel marks the output elements the derivative must not write.
+  float sentinel = 99.0f;
+  float output[] = {99.0f, 99.0f, 99.0f};
+  int output_len = sizeof(output) / sizeof(float);
+  // The loss with a NULL logits must give NAN.
+  float loss_at_null_logits = isoftmax_cross_entropyf(NULL, 3, 0);
+  int loss_is_nan = isnan(loss_at_null_logits);
+  if (loss_is_nan == 0) {
+    printf("  Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative with a NULL logits must give NULL and write nothing.
+  float *gradient_at_null_logits = isoftmax_cross_entropyf_derivative(NULL, 3, 0, output);
+  if (gradient_at_null_logits != NULL) {
+    printf("  Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative with a NULL output must give NULL.
+  float *gradient_at_null_output = isoftmax_cross_entropyf_derivative(logits, 3, 0, NULL);
+  if (gradient_at_null_output != NULL) {
+    printf("  Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The refused calls must leave the output untouched.
+  for (int k = 0; k < output_len; k++) {
+    if (output[k] != sentinel) {
+      printf("  Test Failed\n\n");
+      return EXIT_FAILURE;
+    }
+  }
+  printf("  All NULL pointer cases: Test Passed\n\n");
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Unit testing for the NULL pointers of the softmax cross-entropy functions, in
+ * long double.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_softmax_cross_entropy_null_pointers_long_double(void) {
+  printf("isoftmax_cross_entropyl NULL pointers (long double):\n");
+  long double logits[] = {1.0L, 2.0L, 3.0L};
+  // The sentinel marks the output elements the derivative must not write.
+  long double sentinel = 99.0L;
+  long double output[] = {99.0L, 99.0L, 99.0L};
+  int output_len = sizeof(output) / sizeof(long double);
+  // The loss with a NULL logits must give NAN.
+  long double loss_at_null_logits = isoftmax_cross_entropyl(NULL, 3, 0);
+  int loss_is_nan = isnan(loss_at_null_logits);
+  if (loss_is_nan == 0) {
+    printf("  Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative with a NULL logits must give NULL and write nothing.
+  long double *gradient_at_null_logits = isoftmax_cross_entropyl_derivative(NULL, 3, 0, output);
+  if (gradient_at_null_logits != NULL) {
+    printf("  Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative with a NULL output must give NULL.
+  long double *gradient_at_null_output = isoftmax_cross_entropyl_derivative(logits, 3, 0, NULL);
+  if (gradient_at_null_output != NULL) {
+    printf("  Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The refused calls must leave the output untouched.
+  for (int k = 0; k < output_len; k++) {
+    if (output[k] != sentinel) {
+      printf("  Test Failed\n\n");
+      return EXIT_FAILURE;
+    }
+  }
+  printf("  All NULL pointer cases: Test Passed\n\n");
+  return EXIT_SUCCESS;
+}
+
+/**
  * Check the softmax cross-entropy derivative against central finite differences
  * of the loss, in double.
  *
@@ -812,6 +947,36 @@ static int unit_test_softmax_cross_entropy_gradient_cases_long_double(void) {
 }
 
 /**
+ * Unit testing for the invalid arguments of the softmax cross-entropy
+ * functions, in the three precisions: a length below 1, a target outside the
+ * vector, and the NULL pointers.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_softmax_cross_entropy_invalid_arguments_cases(void) {
+  if (unit_test_softmax_cross_entropy_invalid_arguments_double() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (unit_test_softmax_cross_entropy_invalid_arguments_float() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (unit_test_softmax_cross_entropy_invalid_arguments_long_double() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (unit_test_softmax_cross_entropy_null_pointers_double() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (unit_test_softmax_cross_entropy_null_pointers_float() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (unit_test_softmax_cross_entropy_null_pointers_long_double() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  return EXIT_SUCCESS;
+}
+
+/**
  * {@inheritdoc}
  */
 int run_softmax_cross_entropy_unit_tests() {
@@ -837,13 +1002,7 @@ int run_softmax_cross_entropy_unit_tests() {
     return EXIT_FAILURE;
   }
   printf("---------------------------------------------\n");
-  if (unit_test_softmax_cross_entropy_invalid_arguments_double() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_invalid_arguments_float() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_invalid_arguments_long_double() == EXIT_FAILURE) {
+  if (unit_test_softmax_cross_entropy_invalid_arguments_cases() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   printf("---------------------------------------------\n");

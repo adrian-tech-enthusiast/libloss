@@ -442,6 +442,152 @@ static int unit_test_binary_cross_entropy_finite_difference_cases(void) {
 }
 
 /**
+ * Unit testing for the y outside the range [0, 1] of the binary cross-entropy
+ * functions, in double.
+ *
+ * The loss and the derivative must give NAN for a y outside [0, 1], as their
+ * doc blocks' range promises.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_binary_cross_entropy_invalid_y_double(void) {
+  printf("ibinary_cross_entropy y outside [0, 1] (double):\n");
+  // The loss at y = -0.5 must give NAN.
+  double loss_at_minus_half = ibinary_cross_entropy(-0.5, 0.0);
+  int loss_at_minus_half_is_nan = isnan(loss_at_minus_half);
+  if (loss_at_minus_half_is_nan == 0) {
+    printf("  ibinary_cross_entropy(-0.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The loss at y = 1.5 must give NAN.
+  double loss_at_one_and_a_half = ibinary_cross_entropy(1.5, 0.0);
+  int loss_at_one_and_a_half_is_nan = isnan(loss_at_one_and_a_half);
+  if (loss_at_one_and_a_half_is_nan == 0) {
+    printf("  ibinary_cross_entropy(1.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative at y = -0.5 must give NAN.
+  double derivative_at_minus_half = ibinary_cross_entropy_derivative(-0.5, 0.0);
+  int derivative_at_minus_half_is_nan = isnan(derivative_at_minus_half);
+  if (derivative_at_minus_half_is_nan == 0) {
+    printf("  ibinary_cross_entropy_derivative(-0.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative at y = 1.5 must give NAN.
+  double derivative_at_one_and_a_half = ibinary_cross_entropy_derivative(1.5, 0.0);
+  int derivative_at_one_and_a_half_is_nan = isnan(derivative_at_one_and_a_half);
+  if (derivative_at_one_and_a_half_is_nan == 0) {
+    printf("  ibinary_cross_entropy_derivative(1.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  printf("  All out-of-range y cases: Test Passed\n\n");
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Unit testing for the y outside the range [0, 1] of the binary cross-entropy
+ * functions, in float.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_binary_cross_entropy_invalid_y_float(void) {
+  printf("ibinary_cross_entropyf y outside [0, 1] (float):\n");
+  // The loss at y = -0.5f must give NAN.
+  float loss_at_minus_half = ibinary_cross_entropyf(-0.5f, 0.0f);
+  int loss_at_minus_half_is_nan = isnan(loss_at_minus_half);
+  if (loss_at_minus_half_is_nan == 0) {
+    printf("  ibinary_cross_entropyf(-0.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The loss at y = 1.5f must give NAN.
+  float loss_at_one_and_a_half = ibinary_cross_entropyf(1.5f, 0.0f);
+  int loss_at_one_and_a_half_is_nan = isnan(loss_at_one_and_a_half);
+  if (loss_at_one_and_a_half_is_nan == 0) {
+    printf("  ibinary_cross_entropyf(1.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative at y = -0.5f must give NAN.
+  float derivative_at_minus_half = ibinary_cross_entropyf_derivative(-0.5f, 0.0f);
+  int derivative_at_minus_half_is_nan = isnan(derivative_at_minus_half);
+  if (derivative_at_minus_half_is_nan == 0) {
+    printf("  ibinary_cross_entropyf_derivative(-0.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative at y = 1.5f must give NAN.
+  float derivative_at_one_and_a_half = ibinary_cross_entropyf_derivative(1.5f, 0.0f);
+  int derivative_at_one_and_a_half_is_nan = isnan(derivative_at_one_and_a_half);
+  if (derivative_at_one_and_a_half_is_nan == 0) {
+    printf("  ibinary_cross_entropyf_derivative(1.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  printf("  All out-of-range y cases: Test Passed\n\n");
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Unit testing for the y outside the range [0, 1] of the binary cross-entropy
+ * functions, in long double.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_binary_cross_entropy_invalid_y_long_double(void) {
+  printf("ibinary_cross_entropyl y outside [0, 1] (long double):\n");
+  // The loss at y = -0.5 must give NAN.
+  long double loss_at_minus_half = ibinary_cross_entropyl(-0.5L, 0.0L);
+  int loss_at_minus_half_is_nan = isnan(loss_at_minus_half);
+  if (loss_at_minus_half_is_nan == 0) {
+    printf("  ibinary_cross_entropyl(-0.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The loss at y = 1.5 must give NAN.
+  long double loss_at_one_and_a_half = ibinary_cross_entropyl(1.5L, 0.0L);
+  int loss_at_one_and_a_half_is_nan = isnan(loss_at_one_and_a_half);
+  if (loss_at_one_and_a_half_is_nan == 0) {
+    printf("  ibinary_cross_entropyl(1.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative at y = -0.5 must give NAN.
+  long double derivative_at_minus_half = ibinary_cross_entropyl_derivative(-0.5L, 0.0L);
+  int derivative_at_minus_half_is_nan = isnan(derivative_at_minus_half);
+  if (derivative_at_minus_half_is_nan == 0) {
+    printf("  ibinary_cross_entropyl_derivative(-0.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  // The derivative at y = 1.5 must give NAN.
+  long double derivative_at_one_and_a_half = ibinary_cross_entropyl_derivative(1.5L, 0.0L);
+  int derivative_at_one_and_a_half_is_nan = isnan(derivative_at_one_and_a_half);
+  if (derivative_at_one_and_a_half_is_nan == 0) {
+    printf("  ibinary_cross_entropyl_derivative(1.5, 0.0): Test Failed\n\n");
+    return EXIT_FAILURE;
+  }
+  printf("  All out-of-range y cases: Test Passed\n\n");
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Unit testing for the y outside the range [0, 1] of the binary cross-entropy
+ * functions, in the three precisions.
+ *
+ * @return int
+ *   The constant that represent the test exit status.
+ */
+static int unit_test_binary_cross_entropy_invalid_y_cases(void) {
+  if (unit_test_binary_cross_entropy_invalid_y_double() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (unit_test_binary_cross_entropy_invalid_y_float() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  if (unit_test_binary_cross_entropy_invalid_y_long_double() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  return EXIT_SUCCESS;
+}
+
+/**
  * {@inheritdoc}
  */
 int run_binary_cross_entropy_unit_tests() {
@@ -456,6 +602,10 @@ int run_binary_cross_entropy_unit_tests() {
   }
   printf("-------------------------------------------\n");
   if (unit_test_binary_cross_entropy_finite_difference_cases() == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  printf("-------------------------------------------\n");
+  if (unit_test_binary_cross_entropy_invalid_y_cases() == EXIT_FAILURE) {
     return EXIT_FAILURE;
   }
   // Tests Passed!.

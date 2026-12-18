@@ -155,9 +155,14 @@ static inline long double iquadratic_lossl_derivative(long double y, long double
  *   The predicted logit: the raw score before the sigmoid activation.
  *
  * @return double
- *   The binary cross-entropy loss value as a double.
+ *   The binary cross-entropy loss value as a double; otherwise NAN for a y
+ *   outside the range [0, 1].
  */
 static inline double ibinary_cross_entropy(double y, double logit) {
+  // A y outside the range [0, 1] is not a probability; return NAN instead.
+  if (y < 0.0 || y > 1.0) {
+    return NAN;
+  }
   // The stable form of the binary cross-entropy; see the section's definition.
   // The exponential's argument is never positive, so it cannot overflow.
   double absolute_logit = fabs(logit);
@@ -187,9 +192,14 @@ static inline double ibinary_cross_entropy(double y, double logit) {
  *   The predicted logit: the raw score before the sigmoid activation.
  *
  * @return double
- *   The derivative of the binary cross-entropy loss as a double.
+ *   The derivative of the binary cross-entropy loss as a double; otherwise NAN
+ *   for a y outside the range [0, 1].
  */
 static inline double ibinary_cross_entropy_derivative(double y, double logit) {
+  // A y outside the range [0, 1] is not a probability; return NAN instead.
+  if (y < 0.0 || y > 1.0) {
+    return NAN;
+  }
   // The derivative with respect to the logit is sigmoid(logit) - y, with the
   // activation library's sigmoid: for a large negative logit, the exponential
   // overflows to infinity, and the division gives zero, so the sigmoid stays
@@ -210,9 +220,14 @@ static inline double ibinary_cross_entropy_derivative(double y, double logit) {
  *   The predicted logit: the raw score before the sigmoid activation.
  *
  * @return float
- *   The binary cross-entropy loss value as a float.
+ *   The binary cross-entropy loss value as a float; otherwise NAN for a y
+ *   outside the range [0, 1].
  */
 static inline float ibinary_cross_entropyf(float y, float logit) {
+  // A y outside the range [0, 1] is not a probability; return NAN instead.
+  if (y < 0.0f || y > 1.0f) {
+    return NAN;
+  }
   // The stable form of the binary cross-entropy; see the section's definition.
   // The exponential's argument is never positive, so it cannot overflow.
   float absolute_logit = fabsf(logit);
@@ -242,9 +257,14 @@ static inline float ibinary_cross_entropyf(float y, float logit) {
  *   The predicted logit: the raw score before the sigmoid activation.
  *
  * @return float
- *   The derivative of the binary cross-entropy loss as a float.
+ *   The derivative of the binary cross-entropy loss as a float; otherwise NAN
+ *   for a y outside the range [0, 1].
  */
 static inline float ibinary_cross_entropyf_derivative(float y, float logit) {
+  // A y outside the range [0, 1] is not a probability; return NAN instead.
+  if (y < 0.0f || y > 1.0f) {
+    return NAN;
+  }
   // The derivative with respect to the logit is sigmoid(logit) - y, with the
   // activation library's sigmoid: for a large negative logit, the exponential
   // overflows to infinity, and the division gives zero, so the sigmoid stays
@@ -265,9 +285,14 @@ static inline float ibinary_cross_entropyf_derivative(float y, float logit) {
  *   The predicted logit: the raw score before the sigmoid activation.
  *
  * @return long double
- *   The binary cross-entropy loss value as a long double.
+ *   The binary cross-entropy loss value as a long double; otherwise NAN for a y
+ *   outside the range [0, 1].
  */
 static inline long double ibinary_cross_entropyl(long double y, long double logit) {
+  // A y outside the range [0, 1] is not a probability; return NAN instead.
+  if (y < 0.0L || y > 1.0L) {
+    return NAN;
+  }
   // The stable form of the binary cross-entropy; see the section's definition.
   // The exponential's argument is never positive, so it cannot overflow.
   long double absolute_logit = fabsl(logit);
@@ -297,9 +322,14 @@ static inline long double ibinary_cross_entropyl(long double y, long double logi
  *   The predicted logit: the raw score before the sigmoid activation.
  *
  * @return long double
- *   The derivative of the binary cross-entropy loss as a long double.
+ *   The derivative of the binary cross-entropy loss as a long double; otherwise
+ *   NAN for a y outside the range [0, 1].
  */
 static inline long double ibinary_cross_entropyl_derivative(long double y, long double logit) {
+  // A y outside the range [0, 1] is not a probability; return NAN instead.
+  if (y < 0.0L || y > 1.0L) {
+    return NAN;
+  }
   // The derivative with respect to the logit is sigmoid(logit) - y, with the
   // activation library's sigmoid: for a large negative logit, the exponential
   // overflows to infinity, and the division gives zero, so the sigmoid stays
@@ -339,7 +369,8 @@ static inline long double ibinary_cross_entropyl_derivative(long double y, long 
  * Formula: isoftmax_cross_entropy(logits, len, target) = log(sum of exp(logits[i] - max_logit)) - (logits[target] - max_logit)
  *
  * The largest logit is subtracted before exponentiating, so the loss stays finite
- * for large logits. The arguments must satisfy len >= 1 and 0 <= target < len.
+ * for large logits. The arguments must satisfy a non-NULL logits pointer,
+ * len >= 1 and 0 <= target < len.
  *
  * @param const double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
@@ -349,10 +380,14 @@ static inline long double ibinary_cross_entropyl_derivative(long double y, long 
  *   The index of the target class, in the range [0, len - 1].
  *
  * @return double
- *   The softmax cross-entropy loss value as a double; otherwise NAN for a length
- *   below 1 or a target outside the vector.
+ *   The softmax cross-entropy loss value as a double; otherwise NAN for a NULL
+ *   logits pointer, a length below 1 or a target outside the vector.
  */
 static inline double isoftmax_cross_entropy(const double *logits, int len, int target) {
+  // A NULL vector would read out of bounds; return NAN instead.
+  if (logits == NULL) {
+    return NAN;
+  }
   // A bad length or target would read out of bounds; return NAN instead.
   if (len < 1 || target < 0 || target >= len) {
     return NAN;
@@ -387,7 +422,8 @@ static inline double isoftmax_cross_entropy(const double *logits, int len, int t
  * The gradient, softmax(logits) - onehot(target), is written into output. The
  * softmax comes from the activation library's isoftmax, which subtracts the
  * largest logit before exponentiating, so the gradient stays finite for large
- * logits. The arguments must satisfy len >= 1 and 0 <= target < len.
+ * logits. The arguments must satisfy non-NULL logits and output pointers,
+ * len >= 1 and 0 <= target < len.
  *
  * @param const double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
@@ -399,10 +435,16 @@ static inline double isoftmax_cross_entropy(const double *logits, int len, int t
  *   The pointer to a vector of at least len doubles, where the gradient is written.
  *
  * @return double*
- *   The output vector with the gradient; otherwise NULL for a length below 1 or a
- *   target outside the vector, leaving output untouched.
+ *   The output vector with the gradient; otherwise NULL for a NULL logits or
+ *   output pointer, a length below 1 or a target outside the vector, leaving
+ *   output untouched.
  */
 static inline double *isoftmax_cross_entropy_derivative(const double *logits, int len, int target, double *output) {
+  // A NULL vector would read or write out of bounds; return NULL and leave
+  // output untouched instead.
+  if (logits == NULL || output == NULL) {
+    return NULL;
+  }
   // A bad length or target would read or write out of bounds; return NULL and
   // leave output untouched instead.
   if (len < 1 || target < 0 || target >= len) {
@@ -422,7 +464,8 @@ static inline double *isoftmax_cross_entropy_derivative(const double *logits, in
  * Formula: isoftmax_cross_entropyf(logits, len, target) = logf(sum of expf(logits[i] - max_logit)) - (logits[target] - max_logit)
  *
  * The largest logit is subtracted before exponentiating, so the loss stays finite
- * for large logits. The arguments must satisfy len >= 1 and 0 <= target < len.
+ * for large logits. The arguments must satisfy a non-NULL logits pointer,
+ * len >= 1 and 0 <= target < len.
  *
  * @param const float *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
@@ -432,10 +475,14 @@ static inline double *isoftmax_cross_entropy_derivative(const double *logits, in
  *   The index of the target class, in the range [0, len - 1].
  *
  * @return float
- *   The softmax cross-entropy loss value as a float; otherwise NAN for a length
- *   below 1 or a target outside the vector.
+ *   The softmax cross-entropy loss value as a float; otherwise NAN for a NULL
+ *   logits pointer, a length below 1 or a target outside the vector.
  */
 static inline float isoftmax_cross_entropyf(const float *logits, int len, int target) {
+  // A NULL vector would read out of bounds; return NAN instead.
+  if (logits == NULL) {
+    return NAN;
+  }
   // A bad length or target would read out of bounds; return NAN instead.
   if (len < 1 || target < 0 || target >= len) {
     return NAN;
@@ -470,7 +517,8 @@ static inline float isoftmax_cross_entropyf(const float *logits, int len, int ta
  * The gradient, softmax(logits) - onehot(target), is written into output. The
  * softmax comes from the activation library's isoftmaxf, which subtracts the
  * largest logit before exponentiating, so the gradient stays finite for large
- * logits. The arguments must satisfy len >= 1 and 0 <= target < len.
+ * logits. The arguments must satisfy non-NULL logits and output pointers,
+ * len >= 1 and 0 <= target < len.
  *
  * @param const float *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
@@ -482,10 +530,16 @@ static inline float isoftmax_cross_entropyf(const float *logits, int len, int ta
  *   The pointer to a vector of at least len floats, where the gradient is written.
  *
  * @return float*
- *   The output vector with the gradient; otherwise NULL for a length below 1 or a
- *   target outside the vector, leaving output untouched.
+ *   The output vector with the gradient; otherwise NULL for a NULL logits or
+ *   output pointer, a length below 1 or a target outside the vector, leaving
+ *   output untouched.
  */
 static inline float *isoftmax_cross_entropyf_derivative(const float *logits, int len, int target, float *output) {
+  // A NULL vector would read or write out of bounds; return NULL and leave
+  // output untouched instead.
+  if (logits == NULL || output == NULL) {
+    return NULL;
+  }
   // A bad length or target would read or write out of bounds; return NULL and
   // leave output untouched instead.
   if (len < 1 || target < 0 || target >= len) {
@@ -505,7 +559,8 @@ static inline float *isoftmax_cross_entropyf_derivative(const float *logits, int
  * Formula: isoftmax_cross_entropyl(logits, len, target) = logl(sum of expl(logits[i] - max_logit)) - (logits[target] - max_logit)
  *
  * The largest logit is subtracted before exponentiating, so the loss stays finite
- * for large logits. The arguments must satisfy len >= 1 and 0 <= target < len.
+ * for large logits. The arguments must satisfy a non-NULL logits pointer,
+ * len >= 1 and 0 <= target < len.
  *
  * @param const long double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
@@ -516,9 +571,13 @@ static inline float *isoftmax_cross_entropyf_derivative(const float *logits, int
  *
  * @return long double
  *   The softmax cross-entropy loss value as a long double; otherwise NAN for a
- *   length below 1 or a target outside the vector.
+ *   NULL logits pointer, a length below 1 or a target outside the vector.
  */
 static inline long double isoftmax_cross_entropyl(const long double *logits, int len, int target) {
+  // A NULL vector would read out of bounds; return NAN instead.
+  if (logits == NULL) {
+    return NAN;
+  }
   // A bad length or target would read out of bounds; return NAN instead.
   if (len < 1 || target < 0 || target >= len) {
     return NAN;
@@ -553,7 +612,8 @@ static inline long double isoftmax_cross_entropyl(const long double *logits, int
  * The gradient, softmax(logits) - onehot(target), is written into output. The
  * softmax comes from the activation library's isoftmaxl, which subtracts the
  * largest logit before exponentiating, so the gradient stays finite for large
- * logits. The arguments must satisfy len >= 1 and 0 <= target < len.
+ * logits. The arguments must satisfy non-NULL logits and output pointers,
+ * len >= 1 and 0 <= target < len.
  *
  * @param const long double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
@@ -565,10 +625,16 @@ static inline long double isoftmax_cross_entropyl(const long double *logits, int
  *   The pointer to a vector of at least len long doubles, where the gradient is written.
  *
  * @return long double*
- *   The output vector with the gradient; otherwise NULL for a length below 1 or a
- *   target outside the vector, leaving output untouched.
+ *   The output vector with the gradient; otherwise NULL for a NULL logits or
+ *   output pointer, a length below 1 or a target outside the vector, leaving
+ *   output untouched.
  */
 static inline long double *isoftmax_cross_entropyl_derivative(const long double *logits, int len, int target, long double *output) {
+  // A NULL vector would read or write out of bounds; return NULL and leave
+  // output untouched instead.
+  if (logits == NULL || output == NULL) {
+    return NULL;
+  }
   // A bad length or target would read or write out of bounds; return NULL and
   // leave output untouched instead.
   if (len < 1 || target < 0 || target >= len) {
