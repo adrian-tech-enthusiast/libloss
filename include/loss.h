@@ -133,13 +133,13 @@ static inline long double iquadratic_lossl_derivative(long double y, long double
  * 2. The derivative of the binary cross-entropy loss with respect to the logit is:
  *    ibinary_cross_entropy_derivative(y, logit) = sigmoid(logit) - y
  *
- * Both functions compute from the logit, in the numerically stable form
- * max(logit, 0) - logit * y + log1p(exp(-|logit|)) for the loss: the exponential's
- * argument is never positive, so both stay finite for any logit.
- *
- * The loss keeps its own stable form, because log1p(exp(-|logit|)) is neither a
- * sigmoid nor a softmax; only the derivative reuses the activation library's
- * isigmoid.
+ * The loss computes from the logit in the numerically stable form
+ * max(logit, 0) - logit * y + log1p(exp(-|logit|)): the exponential's argument
+ * is never positive, so it stays finite for any logit. The derivative uses the
+ * activation library's isigmoid: for a large negative logit, its exponential
+ * overflows to infinity and the division gives 0, so the derivative stays
+ * finite too. The loss keeps its own stable form, because
+ * log1p(exp(-|logit|)) is neither a sigmoid nor a softmax.
  *
  * @see https://en.wikipedia.org/wiki/Cross_entropy
  */
