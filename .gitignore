@@ -57,3 +57,6 @@ build
 
 # Ignore IDE files/directories.
 .vscode
+
+# Ignore the dependency headers downloaded by .github/install_from_remote.sh.
+deps

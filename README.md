@@ -31,6 +31,13 @@ guidance on how to implement each function within your neural networks.
 `loss.h`. There is no library binary to download, link or load, so installing `Lib Loss`
 means copying that header into one of the C compiler's search paths.
 
+The cross-entropy derivatives call the activation functions of `Lib Activation`, a header-only
+library like this one, so building against `loss.h` needs its `activation.h` as well. `Lib Loss`
+pins `Lib Activation` v1.2.0, and the
+[v1.2.0 release](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v1.2.0)
+attaches the header: install it into the compiler's search path the same way as `loss.h`. In this
+repository, `.github/install_from_remote.sh` downloads it for the tests and the CI jobs.
+
 First, confirm the latest version available in
 their [releases page](https://github.com/adrian-tech-enthusiast/libloss/releases). At the time of this writing,
 the most current stable version is `1.0.1`.
@@ -108,6 +115,20 @@ needs no link flag.
 - Always test loss functions with different inputs to understand their behavior.
 - Refer to the `Lib Loss` documentation for more advanced usage, including other available loss functions
   and performance considerations.
+
+## Available Loss Functions
+
+Every loss function comes in three precisions: `double` (no suffix), `float` (`f` suffix) and `long double` (`l` suffix),
+and every loss has its derivative under the `_derivative` suffix.
+
+- **Quadratic loss**: `iquadratic_loss(y, y_hat)` and `iquadratic_loss_derivative(y, y_hat)`.
+- **Binary cross-entropy**: `ibinary_cross_entropy(y, logit)` and `ibinary_cross_entropy_derivative(y, logit)`,
+  computed from the logit, so they stay finite for large logits.
+- **Softmax cross-entropy**: `isoftmax_cross_entropy(logits, len, target)` and
+  `isoftmax_cross_entropy_derivative(logits, len, target, output)`, computed from the logits, so they stay
+  finite for large logits; the derivative writes the gradient into `output`.
+
+Each function has known-answer tests in `tests/`; `.github/build.sh` builds the library and runs them.
 
 ## Contributions
 

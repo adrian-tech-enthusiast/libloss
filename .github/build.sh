@@ -11,6 +11,12 @@ BIN_PATH="$PROJECT_PATH/bin";
 APP_NAME="$BASE_NAME.app";
 APP_FILE="$BUILD_PATH/$APP_NAME";
 
+# Ensure the libactivation dependency is installed locally: the derivatives in
+# loss.h call its static inline functions.
+if [ ! -f "$PROJECT_PATH/deps/activation.h" ]; then
+  "$PROJECT_PATH/.github/install_from_remote.sh";
+fi
+
 # Get the source files to compile. Only the sources go to gcc: the headers
 # are compiled through the sources that include them.
 FILES_TO_COMPILE=$(find $CODE_SEARCH_PATHS -maxdepth 3 -type f -name "*.c" -not -path '*/\.*' | sed 's/^\.\///g' | sort);
@@ -25,7 +31,7 @@ rm -rf $BIN_PATH && mkdir -p $BIN_PATH;
 # Build the project.
 cd $BUILD_PATH;
 
-gcc -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS -o $APP_NAME $FILES_TO_COMPILE -lm;
+gcc -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS -I"$PROJECT_PATH/deps" -o $APP_NAME $FILES_TO_COMPILE -lm;
 if [ $? -ne 0 ]
 then
   echo "Compile Failed!"
