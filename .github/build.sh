@@ -31,7 +31,7 @@ rm -rf $BIN_PATH && mkdir -p $BIN_PATH;
 # Build the project.
 cd $BUILD_PATH;
 
-gcc -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS -I"$PROJECT_PATH/deps" -o $APP_NAME $FILES_TO_COMPILE -lm;
+gcc -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -std=c11 -pedantic-errors $FAMILY_WARNING_FLAGS -I"$PROJECT_PATH/deps" -o $APP_NAME $FILES_TO_COMPILE -lm;
 if [ $? -ne 0 ]
 then
   echo "Compile Failed!"
