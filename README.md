@@ -40,14 +40,14 @@ repository, `.github/install_from_remote.sh` downloads it for the tests and the 
 
 First, confirm the latest version available in
 their [releases page](https://github.com/adrian-tech-enthusiast/libloss/releases). At the time of this writing,
-the most current stable version is `1.1.0`.
+the most current stable version is `1.2.0`.
 
 1. Copy the library header file(`loss.h`) to where it can be included in one of the C compiler's search path.
    Typical locations are `/usr/include` and `/usr/local/include`; releases attach the header, and the repository
    at the tag holds it at `include/loss.h`. For the version named above:
 
     ```bash
-    sudo curl -L "https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/v1.1.0/include/loss.h" -o /usr/local/include/loss.h;
+    sudo curl -L "https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/v1.2.0/include/loss.h" -o /usr/local/include/loss.h;
     ```
 
    This allows the library header file to be included in your C project as follows:
