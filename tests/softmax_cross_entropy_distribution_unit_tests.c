@@ -27,7 +27,12 @@ static int unit_test_isoftmax_cross_entropy_distribution(const double *logits, c
   printf("isoftmax_cross_entropy_distribution (double), case %s:\n", case_name);
   printf("  Expected: %.11f \n", expected);
   printf("  Got:      %.11f \n", result);
-  // The tolerance matches the family's double comparison tolerance.
+  // The tolerance matches the family's double comparison tolerance: double
+  // carries about 16 significant digits, the results run from O(1) to O(1e3),
+  // and the few rounding steps between expected and result (the exponentials,
+  // their sum, the log, the weighted sum) each stay within 1 ulp, far below
+  // 1e-13 at these sizes, and the large-logit results are exact. 1e-13 sits
+  // above every rounding step and below any wrong answer.
   printf("  Result:   ");
   double tolerance = 0.0000000000001;
   if (fabs(result - expected) < tolerance) {
@@ -62,8 +67,12 @@ static int unit_test_isoftmax_cross_entropy_distributionf(const float *logits, c
   printf("isoftmax_cross_entropy_distributionf (float), case %s:\n", case_name);
   printf("  Expected: %.11f \n", (double)expected);
   printf("  Got:      %.11f \n", (double)result);
-  // The float results land within about 1 ulp of the expected value, which is
-  // more than 1e-7 at these magnitudes, so the tolerance is 1e-6.
+  // Float carries about 7 significant digits, the results run from O(1) to
+  // O(1e3), and the few rounding steps between expected and result (the
+  // exponentials, their sum, the log, the weighted sum) each stay within
+  // 1 ulp, about 1e-7 near 1, so the computed result lands within about 1e-6
+  // of the expected value, and the large-logit results are exact. 1e-6 sits
+  // above every rounding step and below any wrong answer.
   printf("  Result:   ");
   float tolerance = 0.000001f;
   if (fabsf(result - expected) < tolerance) {
@@ -95,11 +104,19 @@ static int unit_test_isoftmax_cross_entropy_distributionf(const float *logits, c
 static int unit_test_isoftmax_cross_entropy_distributionl(const long double *logits, const long double *targets, int len, long double expected, const char *case_name) {
   long double result = isoftmax_cross_entropy_distributionl(logits, targets, len);
   printf("isoftmax_cross_entropy_distributionl (long double), case %s:\n", case_name);
-  printf("  Expected: %.11Lf \n", expected);
-  printf("  Got:      %.11Lf \n", result);
-  // The tolerance matches the family's long double comparison tolerance.
+  printf("  Expected: %.21Lf \n", expected);
+  printf("  Got:      %.21Lf \n", result);
+  // The result is compared at long double precision, not at the family's
+  // double tolerance: long double carries about 19 significant digits, the
+  // results run from O(1) to O(1e3), and the few rounding steps between
+  // expected and result (the exponentials, their sum, the log, the weighted
+  // sum) each stay within 1 ulp, about 1e-19 near 1, so the computed result
+  // lands within about 1e-18 of the expected value, and the large-logit
+  // results are exact. 1e-17 sits above that rounding and below the
+  // difference a double computation would leave (about 1e-16 near 1), so a
+  // variant computed in double cannot pass the known answers.
   printf("  Result:   ");
-  long double tolerance = 0.0000000000001L;
+  long double tolerance = 0.00000000000000001L;
   // fabs would truncate the difference to a double; fabsl keeps it a long double.
   if (fabsl(result - expected) < tolerance) {
     printf("Test Passed\n\n");
@@ -139,7 +156,13 @@ static int unit_test_isoftmax_cross_entropy_distribution_gradient(const double *
     return EXIT_FAILURE;
   }
   printf("isoftmax_cross_entropy_distribution_derivative (double), case %s:\n", case_name);
-  // The tolerance matches the family's double comparison tolerance.
+  // The tolerance matches the family's double comparison tolerance: double
+  // carries about 16 significant digits, the gradient elements lie in [-1, 1],
+  // and the few rounding steps between expected and result (the softmax's
+  // exponentials, their sum and division, the product with S, the subtraction
+  // of the target) each stay within 1 ulp, about 2e-16 near 1, far below
+  // 1e-13. The tolerance sits above every rounding step and below any wrong
+  // answer.
   double tolerance = 0.0000000000001;
   for (int i = 0; i < len; i++) {
     printf("  Element %d:\n", i);
@@ -185,7 +208,13 @@ static int unit_test_isoftmax_cross_entropy_distribution_gradientf(const float *
     return EXIT_FAILURE;
   }
   printf("isoftmax_cross_entropy_distributionf_derivative (float), case %s:\n", case_name);
-  // The tolerance matches the float tolerance of the family's array tests.
+  // The tolerance matches the float tolerance of the family's array tests:
+  // float carries about 7 significant digits, the gradient elements lie in
+  // [-1, 1], and the few rounding steps between expected and result (the
+  // softmax's exponentials, their sum and division, the product with S, the
+  // subtraction of the target) each stay within 1 ulp, about 1e-7 near 1, so
+  // the computed gradient lands within about 1e-6 of the expected value.
+  // 1e-6 sits above every rounding step and below any wrong answer.
   float tolerance = 0.000001f;
   for (int i = 0; i < len; i++) {
     printf("  Element %d:\n", i);
@@ -232,12 +261,20 @@ static int unit_test_isoftmax_cross_entropy_distribution_gradientl(const long do
     return EXIT_FAILURE;
   }
   printf("isoftmax_cross_entropy_distributionl_derivative (long double), case %s:\n", case_name);
-  // The tolerance matches the family's long double comparison tolerance.
-  long double tolerance = 0.0000000000001L;
+  // The result is compared at long double precision, not at the family's
+  // double tolerance: long double carries about 19 significant digits, the
+  // gradient elements lie in [-1, 1], and the few rounding steps between
+  // expected and result (the softmax's exponentials, their sum and division,
+  // the product with S, the subtraction of the target) each stay within
+  // 1 ulp, about 1e-19 near 1, so the computed gradient lands within about
+  // 1e-18 of the expected value. 1e-17 sits above that rounding and below
+  // the difference a double computation would leave (about 1e-16 near 1), so
+  // a variant computed in double cannot pass the known answers.
+  long double tolerance = 0.00000000000000001L;
   for (int i = 0; i < len; i++) {
     printf("  Element %d:\n", i);
-    printf("    Expected: %.11Lf \n", expected[i]);
-    printf("    Got:      %.11Lf \n", gradient[i]);
+    printf("    Expected: %.21Lf \n", expected[i]);
+    printf("    Got:      %.21Lf \n", gradient[i]);
     printf("    Result:   ");
     // fabs would truncate the difference to a double; fabsl keeps it a long double.
     if (fabsl(gradient[i] - expected[i]) < tolerance) {
@@ -347,6 +384,17 @@ static int unit_test_softmax_cross_entropy_distribution_known_answers_float(void
  *   The constant that represent the test exit status.
  */
 static int unit_test_softmax_cross_entropy_distribution_known_answers_long_double(void) {
+  // The known answers distinguish long double from double precision: they are
+  // compared within 1e-17, under double's precision. Valgrind computes long
+  // double arithmetic at double precision, so a long double computed there
+  // lands about 1e-16 from the expected values and fails the tolerance for a
+  // reason of the emulator, not of the function. valgrind-tests.sh sets
+  // LIBLOSS_UNDER_VALGRIND; when it is set the cases print one line and are
+  // skipped, and every other case still runs.
+  if (getenv("LIBLOSS_UNDER_VALGRIND") != NULL) {
+    printf("isoftmax_cross_entropy_distributionl known answers: skipped under Valgrind, which computes long double arithmetic at double precision\n");
+    return EXIT_SUCCESS;
+  }
   // The known answers are the closed forms named in the row comments, with
   // L = ln(1 + e^-1 + e^-2), the log of the sum of the shifted exponentials
   // of the logits {1, 2, 3}.
