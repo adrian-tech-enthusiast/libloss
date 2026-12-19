@@ -648,4 +648,446 @@ static inline long double *isoftmax_cross_entropyl_derivative(const long double 
   return probabilities;
 }
 
+/**
+ * Softmax Cross-Entropy Against a Target Distribution Loss Function.
+ *
+ * The softmax cross-entropy against a target distribution measures the
+ * difference between a row of target probabilities, one class per entry, and
+ * the probability distribution that the softmax of the logits assigns to every
+ * class. It is the general form of the softmax cross-entropy loss: the class
+ * form is the special case of a one-hot row.
+ *
+ * 1. Definition:
+ *    isoftmax_cross_entropy_distribution(logits, targets, len) = sum_i targets[i] * (L - (logits[i] - max_logit))
+ *    with L = log(sum_j exp(logits[j] - max_logit)) and max_logit the largest logit.
+ *
+ * 2. The derivative of the loss with respect to the logits is:
+ *    isoftmax_cross_entropy_distribution_derivative(logits, targets, len, output)[i] = S * softmax(logits)[i] - targets[i]
+ *    with S the sum of the targets in index order.
+ *
+ * Both functions compute from the logits with the largest logit subtracted
+ * before exponentiating, so they stay finite for large logits. Each target
+ * must be a probability, in [0, 1]; the targets need not sum to 1, both
+ * formulas are exact for any such row. The loss skips a term whose target is
+ * 0, so 0 * log(0) counts as 0 and a logit far below the largest cannot turn
+ * the loss into NaN. The derivative checks every target before it writes
+ * anything.
+ *
+ * @see https://en.wikipedia.org/wiki/Cross_entropy
+ */
+
+/**
+ * Calculates the softmax cross-entropy loss against the target distribution, as a double.
+ *
+ * Formula: isoftmax_cross_entropy_distribution(logits, targets, len) = sum_i targets[i] * (log(sum_j exp(logits[j] - max_logit)) - (logits[i] - max_logit))
+ *
+ * The largest logit is subtracted before exponentiating, so the loss stays
+ * finite for large logits, and a term whose target is 0 is skipped, so
+ * 0 * log(0) counts as 0. The arguments must satisfy non-NULL logits and
+ * targets pointers, len >= 1 and every target in the range [0, 1].
+ *
+ * @param const double *logits
+ *   The pointer to a vector with the logits: the raw scores before the softmax.
+ * @param const double *targets
+ *   The pointer to a vector with the target probabilities: one class per
+ *   entry, each in the range [0, 1]; the targets need not sum to 1.
+ * @param int len
+ *   The vector length, at least 1.
+ *
+ * @return double
+ *   The loss value as a double; otherwise NAN for a NULL logits or targets
+ *   pointer, a length below 1 or a target outside the range [0, 1], NaN
+ *   included.
+ */
+static inline double isoftmax_cross_entropy_distribution(const double *logits, const double *targets, int len) {
+  // A NULL vector would read out of bounds; return NAN instead.
+  if (logits == NULL || targets == NULL) {
+    return NAN;
+  }
+  // A length below 1 would read out of bounds; return NAN instead.
+  if (len < 1) {
+    return NAN;
+  }
+  // A target outside the range [0, 1] is not a probability; a NaN target
+  // fails both comparisons, so it needs its own test. Return NAN instead.
+  for (int i = 0; i < len; i++) {
+    if (targets[i] < 0.0 || targets[i] > 1.0 || isnan(targets[i])) {
+      return NAN;
+    }
+  }
+  // Subtract the largest logit so no exponential overflows.
+  double max_logit = logits[0];
+  for (int i = 1; i < len; i++) {
+    if (logits[i] > max_logit) {
+      max_logit = logits[i];
+    }
+  }
+  // Sum the exponentials of the shifted logits, in index order.
+  double exponential_sum = 0.0;
+  for (int i = 0; i < len; i++) {
+    double shifted_logit = logits[i] - max_logit;
+    double shifted_exponential = exp(shifted_logit);
+    exponential_sum += shifted_exponential;
+  }
+  // L, the log of the sum of the shifted exponentials.
+  double sum_log = log(exponential_sum);
+  // Add the term targets[i] * (L - (logits[i] - max_logit)) of every entry
+  // whose target is not 0, in index order; a zero target adds nothing, so
+  // 0 * log(0) counts as 0 and a logit far below the largest cannot turn the
+  // loss into NaN.
+  double loss = 0.0;
+  for (int i = 0; i < len; i++) {
+    if (targets[i] != 0.0) {
+      double shifted_logit = logits[i] - max_logit;
+      double shifted_term = sum_log - shifted_logit;
+      double weighted_term = targets[i] * shifted_term;
+      loss += weighted_term;
+    }
+  }
+  return loss;
+}
+
+/**
+ * Calculates the derivative of the softmax cross-entropy loss against the target distribution, as a double.
+ *
+ * Formula: isoftmax_cross_entropy_distribution_derivative(logits, targets, len, output)[i] = S * softmax(logits)[i] - targets[i]
+ *
+ * The gradient, S * softmax(logits) - targets, is written into output, with S
+ * the sum of the targets in index order. The softmax comes from the activation
+ * library's isoftmax, which subtracts the largest logit before exponentiating,
+ * so the gradient stays finite for large logits. The arguments must satisfy
+ * non-NULL logits, targets and output pointers, len >= 1 and every target in
+ * the range [0, 1]; output must not overlap targets.
+ *
+ * @param const double *logits
+ *   The pointer to a vector with the logits: the raw scores before the softmax.
+ * @param const double *targets
+ *   The pointer to a vector with the target probabilities: one class per
+ *   entry, each in the range [0, 1]; the targets need not sum to 1.
+ * @param int len
+ *   The vector length, at least 1.
+ * @param double *output
+ *   The pointer to a vector of at least len doubles, where the gradient is
+ *   written; it must not overlap targets.
+ *
+ * @return double*
+ *   The output vector with the gradient; otherwise NULL for a NULL logits,
+ *   targets or output pointer, a length below 1 or a target outside the range
+ *   [0, 1], NaN included, leaving output untouched.
+ */
+static inline double *isoftmax_cross_entropy_distribution_derivative(const double *logits, const double *targets, int len, double *output) {
+  // A NULL vector would read or write out of bounds; return NULL and leave
+  // output untouched instead.
+  if (logits == NULL || targets == NULL || output == NULL) {
+    return NULL;
+  }
+  // A length below 1 would read or write out of bounds; return NULL and
+  // leave output untouched instead.
+  if (len < 1) {
+    return NULL;
+  }
+  // Every target must be a probability in the range [0, 1], and the function
+  // checks all of them before it writes anything; a NaN target fails both
+  // comparisons, so it needs its own test. Return NULL and leave output
+  // untouched instead.
+  for (int i = 0; i < len; i++) {
+    if (targets[i] < 0.0 || targets[i] > 1.0 || isnan(targets[i])) {
+      return NULL;
+    }
+  }
+  // Sum the targets in index order: S of the gradient's formula.
+  double targets_sum = 0.0;
+  for (int i = 0; i < len; i++) {
+    targets_sum += targets[i];
+  }
+  // The activation library's softmax writes the softmax of the logits into
+  // output; it subtracts the largest logit before exponentiating, so no
+  // exponential overflows.
+  double *probabilities = isoftmax(logits, output, len);
+  // The gradient is S * softmax(logits)[i] - targets[i], written over the
+  // softmax values in output.
+  for (int i = 0; i < len; i++) {
+    double scaled_probability = targets_sum * probabilities[i];
+    double gradient = scaled_probability - targets[i];
+    output[i] = gradient;
+  }
+  return output;
+}
+
+/**
+ * Calculates the softmax cross-entropy loss against the target distribution, as a float.
+ *
+ * Formula: isoftmax_cross_entropy_distributionf(logits, targets, len) = sum_i targets[i] * (logf(sum_j expf(logits[j] - max_logit)) - (logits[i] - max_logit))
+ *
+ * The largest logit is subtracted before exponentiating, so the loss stays
+ * finite for large logits, and a term whose target is 0 is skipped, so
+ * 0 * log(0) counts as 0. The arguments must satisfy non-NULL logits and
+ * targets pointers, len >= 1 and every target in the range [0, 1].
+ *
+ * @param const float *logits
+ *   The pointer to a vector with the logits: the raw scores before the softmax.
+ * @param const float *targets
+ *   The pointer to a vector with the target probabilities: one class per
+ *   entry, each in the range [0, 1]; the targets need not sum to 1.
+ * @param int len
+ *   The vector length, at least 1.
+ *
+ * @return float
+ *   The loss value as a float; otherwise NAN for a NULL logits or targets
+ *   pointer, a length below 1 or a target outside the range [0, 1], NaN
+ *   included.
+ */
+static inline float isoftmax_cross_entropy_distributionf(const float *logits, const float *targets, int len) {
+  // A NULL vector would read out of bounds; return NAN instead.
+  if (logits == NULL || targets == NULL) {
+    return NAN;
+  }
+  // A length below 1 would read out of bounds; return NAN instead.
+  if (len < 1) {
+    return NAN;
+  }
+  // A target outside the range [0, 1] is not a probability; a NaN target
+  // fails both comparisons, so it needs its own test. Return NAN instead.
+  for (int i = 0; i < len; i++) {
+    if (targets[i] < 0.0f || targets[i] > 1.0f || isnan(targets[i])) {
+      return NAN;
+    }
+  }
+  // Subtract the largest logit so no exponential overflows.
+  float max_logit = logits[0];
+  for (int i = 1; i < len; i++) {
+    if (logits[i] > max_logit) {
+      max_logit = logits[i];
+    }
+  }
+  // Sum the exponentials of the shifted logits, in index order.
+  float exponential_sum = 0.0f;
+  for (int i = 0; i < len; i++) {
+    float shifted_logit = logits[i] - max_logit;
+    float shifted_exponential = expf(shifted_logit);
+    exponential_sum += shifted_exponential;
+  }
+  // L, the log of the sum of the shifted exponentials.
+  float sum_log = logf(exponential_sum);
+  // Add the term targets[i] * (L - (logits[i] - max_logit)) of every entry
+  // whose target is not 0, in index order; a zero target adds nothing, so
+  // 0 * log(0) counts as 0 and a logit far below the largest cannot turn the
+  // loss into NaN.
+  float loss = 0.0f;
+  for (int i = 0; i < len; i++) {
+    if (targets[i] != 0.0f) {
+      float shifted_logit = logits[i] - max_logit;
+      float shifted_term = sum_log - shifted_logit;
+      float weighted_term = targets[i] * shifted_term;
+      loss += weighted_term;
+    }
+  }
+  return loss;
+}
+
+/**
+ * Calculates the derivative of the softmax cross-entropy loss against the target distribution, as a float.
+ *
+ * Formula: isoftmax_cross_entropy_distributionf_derivative(logits, targets, len, output)[i] = S * softmax(logits)[i] - targets[i]
+ *
+ * The gradient, S * softmax(logits) - targets, is written into output, with S
+ * the sum of the targets in index order. The softmax comes from the activation
+ * library's isoftmaxf, which subtracts the largest logit before exponentiating,
+ * so the gradient stays finite for large logits. The arguments must satisfy
+ * non-NULL logits, targets and output pointers, len >= 1 and every target in
+ * the range [0, 1]; output must not overlap targets.
+ *
+ * @param const float *logits
+ *   The pointer to a vector with the logits: the raw scores before the softmax.
+ * @param const float *targets
+ *   The pointer to a vector with the target probabilities: one class per
+ *   entry, each in the range [0, 1]; the targets need not sum to 1.
+ * @param int len
+ *   The vector length, at least 1.
+ * @param float *output
+ *   The pointer to a vector of at least len floats, where the gradient is
+ *   written; it must not overlap targets.
+ *
+ * @return float*
+ *   The output vector with the gradient; otherwise NULL for a NULL logits,
+ *   targets or output pointer, a length below 1 or a target outside the range
+ *   [0, 1], NaN included, leaving output untouched.
+ */
+static inline float *isoftmax_cross_entropy_distributionf_derivative(const float *logits, const float *targets, int len, float *output) {
+  // A NULL vector would read or write out of bounds; return NULL and leave
+  // output untouched instead.
+  if (logits == NULL || targets == NULL || output == NULL) {
+    return NULL;
+  }
+  // A length below 1 would read or write out of bounds; return NULL and
+  // leave output untouched instead.
+  if (len < 1) {
+    return NULL;
+  }
+  // Every target must be a probability in the range [0, 1], and the function
+  // checks all of them before it writes anything; a NaN target fails both
+  // comparisons, so it needs its own test. Return NULL and leave output
+  // untouched instead.
+  for (int i = 0; i < len; i++) {
+    if (targets[i] < 0.0f || targets[i] > 1.0f || isnan(targets[i])) {
+      return NULL;
+    }
+  }
+  // Sum the targets in index order: S of the gradient's formula.
+  float targets_sum = 0.0f;
+  for (int i = 0; i < len; i++) {
+    targets_sum += targets[i];
+  }
+  // The activation library's softmax writes the softmax of the logits into
+  // output; it subtracts the largest logit before exponentiating, so no
+  // exponential overflows.
+  float *probabilities = isoftmaxf(logits, output, len);
+  // The gradient is S * softmax(logits)[i] - targets[i], written over the
+  // softmax values in output.
+  for (int i = 0; i < len; i++) {
+    float scaled_probability = targets_sum * probabilities[i];
+    float gradient = scaled_probability - targets[i];
+    output[i] = gradient;
+  }
+  return output;
+}
+
+/**
+ * Calculates the softmax cross-entropy loss against the target distribution, as a long double.
+ *
+ * Formula: isoftmax_cross_entropy_distributionl(logits, targets, len) = sum_i targets[i] * (logl(sum_j expl(logits[j] - max_logit)) - (logits[i] - max_logit))
+ *
+ * The largest logit is subtracted before exponentiating, so the loss stays
+ * finite for large logits, and a term whose target is 0 is skipped, so
+ * 0 * log(0) counts as 0. The arguments must satisfy non-NULL logits and
+ * targets pointers, len >= 1 and every target in the range [0, 1].
+ *
+ * @param const long double *logits
+ *   The pointer to a vector with the logits: the raw scores before the softmax.
+ * @param const long double *targets
+ *   The pointer to a vector with the target probabilities: one class per
+ *   entry, each in the range [0, 1]; the targets need not sum to 1.
+ * @param int len
+ *   The vector length, at least 1.
+ *
+ * @return long double
+ *   The loss value as a long double; otherwise NAN for a NULL logits or
+ *   targets pointer, a length below 1 or a target outside the range [0, 1],
+ *   NaN included.
+ */
+static inline long double isoftmax_cross_entropy_distributionl(const long double *logits, const long double *targets, int len) {
+  // A NULL vector would read out of bounds; return NAN instead.
+  if (logits == NULL || targets == NULL) {
+    return NAN;
+  }
+  // A length below 1 would read out of bounds; return NAN instead.
+  if (len < 1) {
+    return NAN;
+  }
+  // A target outside the range [0, 1] is not a probability; a NaN target
+  // fails both comparisons, so it needs its own test. Return NAN instead.
+  for (int i = 0; i < len; i++) {
+    if (targets[i] < 0.0L || targets[i] > 1.0L || isnan(targets[i])) {
+      return NAN;
+    }
+  }
+  // Subtract the largest logit so no exponential overflows.
+  long double max_logit = logits[0];
+  for (int i = 1; i < len; i++) {
+    if (logits[i] > max_logit) {
+      max_logit = logits[i];
+    }
+  }
+  // Sum the exponentials of the shifted logits, in index order.
+  long double exponential_sum = 0.0L;
+  for (int i = 0; i < len; i++) {
+    long double shifted_logit = logits[i] - max_logit;
+    long double shifted_exponential = expl(shifted_logit);
+    exponential_sum += shifted_exponential;
+  }
+  // L, the log of the sum of the shifted exponentials.
+  long double sum_log = logl(exponential_sum);
+  // Add the term targets[i] * (L - (logits[i] - max_logit)) of every entry
+  // whose target is not 0, in index order; a zero target adds nothing, so
+  // 0 * log(0) counts as 0 and a logit far below the largest cannot turn the
+  // loss into NaN.
+  long double loss = 0.0L;
+  for (int i = 0; i < len; i++) {
+    if (targets[i] != 0.0L) {
+      long double shifted_logit = logits[i] - max_logit;
+      long double shifted_term = sum_log - shifted_logit;
+      long double weighted_term = targets[i] * shifted_term;
+      loss += weighted_term;
+    }
+  }
+  return loss;
+}
+
+/**
+ * Calculates the derivative of the softmax cross-entropy loss against the target distribution, as a long double.
+ *
+ * Formula: isoftmax_cross_entropy_distributionl_derivative(logits, targets, len, output)[i] = S * softmax(logits)[i] - targets[i]
+ *
+ * The gradient, S * softmax(logits) - targets, is written into output, with S
+ * the sum of the targets in index order. The softmax comes from the activation
+ * library's isoftmaxl, which subtracts the largest logit before exponentiating,
+ * so the gradient stays finite for large logits. The arguments must satisfy
+ * non-NULL logits, targets and output pointers, len >= 1 and every target in
+ * the range [0, 1]; output must not overlap targets.
+ *
+ * @param const long double *logits
+ *   The pointer to a vector with the logits: the raw scores before the softmax.
+ * @param const long double *targets
+ *   The pointer to a vector with the target probabilities: one class per
+ *   entry, each in the range [0, 1]; the targets need not sum to 1.
+ * @param int len
+ *   The vector length, at least 1.
+ * @param long double *output
+ *   The pointer to a vector of at least len long doubles, where the gradient
+ *   is written; it must not overlap targets.
+ *
+ * @return long double*
+ *   The output vector with the gradient; otherwise NULL for a NULL logits,
+ *   targets or output pointer, a length below 1 or a target outside the range
+ *   [0, 1], NaN included, leaving output untouched.
+ */
+static inline long double *isoftmax_cross_entropy_distributionl_derivative(const long double *logits, const long double *targets, int len, long double *output) {
+  // A NULL vector would read or write out of bounds; return NULL and leave
+  // output untouched instead.
+  if (logits == NULL || targets == NULL || output == NULL) {
+    return NULL;
+  }
+  // A length below 1 would read or write out of bounds; return NULL and
+  // leave output untouched instead.
+  if (len < 1) {
+    return NULL;
+  }
+  // Every target must be a probability in the range [0, 1], and the function
+  // checks all of them before it writes anything; a NaN target fails both
+  // comparisons, so it needs its own test. Return NULL and leave output
+  // untouched instead.
+  for (int i = 0; i < len; i++) {
+    if (targets[i] < 0.0L || targets[i] > 1.0L || isnan(targets[i])) {
+      return NULL;
+    }
+  }
+  // Sum the targets in index order: S of the gradient's formula.
+  long double targets_sum = 0.0L;
+  for (int i = 0; i < len; i++) {
+    targets_sum += targets[i];
+  }
+  // The activation library's softmax writes the softmax of the logits into
+  // output; it subtracts the largest logit before exponentiating, so no
+  // exponential overflows.
+  long double *probabilities = isoftmaxl(logits, output, len);
+  // The gradient is S * softmax(logits)[i] - targets[i], written over the
+  // softmax values in output.
+  for (int i = 0; i < len; i++) {
+    long double scaled_probability = targets_sum * probabilities[i];
+    long double gradient = scaled_probability - targets[i];
+    output[i] = gradient;
+  }
+  return output;
+}
+
 #endif /* QUADRATIC_LOSS_H */

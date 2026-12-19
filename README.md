@@ -127,6 +127,11 @@ and every loss has its derivative under the `_derivative` suffix.
 - **Softmax cross-entropy**: `isoftmax_cross_entropy(logits, len, target)` and
   `isoftmax_cross_entropy_derivative(logits, len, target, output)`, computed from the logits, so they stay
   finite for large logits; the derivative writes the gradient into `output`.
+- **Softmax cross-entropy against a target distribution**: `isoftmax_cross_entropy_distribution(logits, targets, len)` and
+  `isoftmax_cross_entropy_distribution_derivative(logits, targets, len, output)`, the general form of the loss: the targets are
+  a row of class probabilities, one per class, each in [0, 1], and they need not sum to 1; a one-hot row gives the class
+  form's result; computed from the logits, so they stay finite for large logits; the derivative writes the gradient into
+  `output`.
 
 Each function has known-answer tests in `tests/`; `.github/build.sh` builds the library and runs them.
 
