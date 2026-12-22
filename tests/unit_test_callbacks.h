@@ -31,7 +31,7 @@ int unit_test_callback(double input1, double input2, double expected_output, con
  *   The expected output value.
  * @param const char *callback_name
  *   The callback name.
- * @param float (*callback)(float)
+ * @param float (*callback)(float, float)
  *   The pointer to the callback function.
  *
  * @return int
@@ -50,7 +50,7 @@ int unit_test_callbackf(float input1, float input2, float expected_output, const
  *   The expected output value.
  * @param const char *callback_name
  *   The callback name.
- * @param long double (*callback)(long double)
+ * @param long double (*callback)(long double, long double)
  *   The pointer to the callback function.
  *
  * @return int
@@ -58,4 +58,4 @@ int unit_test_callbackf(float input1, float input2, float expected_output, const
  */
 int unit_test_callbackl(long double input1, long double input2, long double expected_output, const char *callback_name, long double (*callback)(long double, long double));
 
-#endif
+#endif // UNIT_TEST_CALLBACKS_H

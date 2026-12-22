@@ -9,4 +9,4 @@
  */
 int run_binary_cross_entropy_unit_tests(void);
 
-#endif
+#endif // BINARY_CROSS_ENTROPY_UNIT_TESTS_H

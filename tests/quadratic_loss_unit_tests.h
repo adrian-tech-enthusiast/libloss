@@ -9,4 +9,4 @@
  */
 int run_quadratic_loss_unit_tests(void);
 
-#endif
+#endif // QUADRATIC_LOSS_UNIT_TESTS_H

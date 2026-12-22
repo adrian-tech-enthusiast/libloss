@@ -3,9 +3,7 @@
 #include <math.h>
 #include "unit_test_callbacks.h"
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_callback(double input1, double input2, double expected_output, const char *callback_name, double (*callback)(double, double)) {
   double result = callback(input1, input2);
   printf("%s(%.1f, %.1f):\n", callback_name, input1, input2);
@@ -22,9 +20,7 @@ int unit_test_callback(double input1, double input2, double expected_output, con
   }
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_callbackf(float input1, float input2, float expected_output, const char *callback_name, float (*callback)(float, float)) {
   float result = callback(input1, input2);
   printf("%s(%.1f, %.1f):\n", callback_name, (double)input1, (double)input2);
@@ -41,9 +37,7 @@ int unit_test_callbackf(float input1, float input2, float expected_output, const
   }
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_callbackl(long double input1, long double input2, long double expected_output, const char *callback_name, long double (*callback)(long double, long double)) {
   long double result = callback(input1, input2);
   printf("%s(%.1Lf, %.1Lf):\n", callback_name, input1, input2);
