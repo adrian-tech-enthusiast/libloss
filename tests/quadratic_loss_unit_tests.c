@@ -160,9 +160,9 @@ int run_quadratic_loss_unit_tests(void) {
   // passes with fabsl.
   // Valgrind computes long double arithmetic at double precision, so it
   // cannot tell the two precisions apart and the case would fail there.
-  // valgrind-tests.sh sets LIBLOSS_UNDER_VALGRIND; when it is set the case
+  // The Valgrind job sets UNDER_VALGRIND; when it is set the case
   // prints one line and is skipped, and every other case still runs.
-  if (getenv("LIBLOSS_UNDER_VALGRIND") != NULL) {
+  if (getenv("UNDER_VALGRIND") != NULL) {
     printf("iquadratic_lossl_derivative precision boundary case: skipped under Valgrind, which computes long double arithmetic at double precision\n");
   } else {
     long double below_tolerance = 0xe.12e13424bb40fffp-47L;
