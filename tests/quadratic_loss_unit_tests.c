@@ -106,9 +106,7 @@ static int unit_test_iquadratic_lossl_derivative(long double x1, long double x2,
   return unit_test_callbackl(x1, x2, expected, "iquadratic_lossl_derivative", iquadratic_lossl_derivative);
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int run_quadratic_loss_unit_tests(void) {
   printf("Testing the Quadratic Loss functions:\n");
   printf("-------------------------------------\n");

@@ -1,15 +1,15 @@
-#ifndef QUADRATIC_LOSS_H
-#define QUADRATIC_LOSS_H
+#ifndef LOSS_H
+#define LOSS_H
 
 #include <math.h>
 #include <stddef.h>
-#include "activation.h"
+#include <activation.h>
 
 /**
  * Mean Square Error / Quadratic Loss Function.
  *
  * The quadratic loss function, often referred to as "squared error loss", measures
- * how far off predictions are from the actual values. It calculates the quadratic 
+ * how far off predictions are from the actual values. It calculates the quadratic
  * loss between the true value 'y' and the prediction 'ŷ'.
  *
  * 1. Definition:
@@ -39,8 +39,8 @@
  *   The quadratic loss value as a double.
  */
 static inline double iquadratic_loss(double y, double y_hat) {
-   double diff = y - y_hat;
-   return 0.5 * diff * diff;
+  double diff = y - y_hat;
+  return 0.5 * diff * diff;
 }
 
 /**
@@ -55,7 +55,7 @@ static inline double iquadratic_loss(double y, double y_hat) {
  *   The derivative of the quadratic loss function as a double.
  */
 static inline double iquadratic_loss_derivative(double y, double y_hat) {
-   return y_hat - y;
+  return y_hat - y;
 }
 
 /**
@@ -70,8 +70,8 @@ static inline double iquadratic_loss_derivative(double y, double y_hat) {
  *   The quadratic loss value as a float.
  */
 static inline float iquadratic_lossf(float y, float y_hat) {
-   float diff = y - y_hat;
-   return 0.5f * diff * diff;
+  float diff = y - y_hat;
+  return 0.5f * diff * diff;
 }
 
 /**
@@ -86,7 +86,7 @@ static inline float iquadratic_lossf(float y, float y_hat) {
  *   The derivative of the quadratic loss function as a float.
  */
 static inline float iquadratic_lossf_derivative(float y, float y_hat) {
-   return y_hat - y;
+  return y_hat - y;
 }
 
 /**
@@ -101,8 +101,8 @@ static inline float iquadratic_lossf_derivative(float y, float y_hat) {
  *   The quadratic loss value as a long double.
  */
 static inline long double iquadratic_lossl(long double y, long double y_hat) {
-   long double diff = y - y_hat;
-   return 0.5 * diff * diff;
+  long double diff = y - y_hat;
+  return 0.5 * diff * diff;
 }
 
 /**
@@ -117,7 +117,7 @@ static inline long double iquadratic_lossl(long double y, long double y_hat) {
  *   The derivative of the quadratic loss function as a long double.
  */
 static inline long double iquadratic_lossl_derivative(long double y, long double y_hat) {
-   return y_hat - y;
+  return y_hat - y;
 }
 
 /**
@@ -1090,4 +1090,4 @@ static inline long double *isoftmax_cross_entropy_distributionl_derivative(const
   return output;
 }
 
-#endif /* QUADRATIC_LOSS_H */
+#endif // LOSS_H

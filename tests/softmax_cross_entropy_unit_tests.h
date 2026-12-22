@@ -9,4 +9,4 @@
  */
 int run_softmax_cross_entropy_unit_tests(void);
 
-#endif
+#endif // SOFTMAX_CROSS_ENTROPY_UNIT_TESTS_H

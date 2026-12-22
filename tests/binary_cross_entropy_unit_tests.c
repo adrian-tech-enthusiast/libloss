@@ -586,9 +586,7 @@ static int unit_test_binary_cross_entropy_invalid_y_cases(void) {
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int run_binary_cross_entropy_unit_tests(void) {
   printf("Testing the Binary Cross-Entropy functions:\n");
   printf("-------------------------------------------\n");

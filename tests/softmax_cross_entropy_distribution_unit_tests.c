@@ -1377,9 +1377,7 @@ static int unit_test_softmax_cross_entropy_distribution_invalid_arguments_cases(
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int run_softmax_cross_entropy_distribution_unit_tests(void) {
   printf("Testing the Softmax Cross-Entropy Against a Target Distribution functions:\n");
   printf("---------------------------------------------\n");
