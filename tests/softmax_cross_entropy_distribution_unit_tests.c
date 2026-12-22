@@ -974,8 +974,10 @@ static int unit_test_softmax_cross_entropy_distribution_invalid_lengths_float(vo
   float sentinel = 99.0f;
   float output[] = {99.0f, 99.0f, 99.0f};
   int output_len = sizeof(output) / sizeof(float);
-  // The invalid lengths: a length of 0 and of -1.
-  int invalid_lens[] = {0, -1};
+  // The invalid lengths: a length of 0 and of -1. They are volatile because
+  // gcc 15 at -O3 otherwise warns about reads that a refused length never
+  // reaches.
+  volatile int invalid_lens[] = {0, -1};
   int lens_len = sizeof(invalid_lens) / sizeof(int);
   for (int i = 0; i < lens_len; i++) {
     float loss = isoftmax_cross_entropy_distributionf(logits, targets, invalid_lens[i]);
