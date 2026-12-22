@@ -1050,14 +1050,20 @@ static int unit_test_softmax_cross_entropy_distribution_invalid_lengths_long_dou
 /**
  * One invalid target case for the double tests: the value and the index it
  * takes in the row.
- *
- * @var double value
- *   The invalid target value.
- * @var int position
- *   The index where the value takes place: first, middle or last.
  */
 static const struct invalid_target_case_double {
+  /**
+   * The invalid target value.
+   *
+   * @var double value.
+   */
   double value;
+
+  /**
+   * The index where the value takes its place: first, middle or last.
+   *
+   * @var int position.
+   */
   int position;
 } invalid_target_cases_double[] = {
   {-0.1, 0},
@@ -1074,14 +1080,20 @@ static const struct invalid_target_case_double {
 /**
  * One invalid target case for the float tests: the value and the index it
  * takes in the row.
- *
- * @var float value
- *   The invalid target value.
- * @var int position
- *   The index where the value takes place: first, middle or last.
  */
 static const struct invalid_target_case_float {
+  /**
+   * The invalid target value.
+   *
+   * @var float value.
+   */
   float value;
+
+  /**
+   * The index where the value takes its place: first, middle or last.
+   *
+   * @var int position.
+   */
   int position;
 } invalid_target_cases_float[] = {
   {-0.1f, 0},
@@ -1098,14 +1110,20 @@ static const struct invalid_target_case_float {
 /**
  * One invalid target case for the long double tests: the value and the index
  * it takes in the row.
- *
- * @var long double value
- *   The invalid target value.
- * @var int position
- *   The index where the value takes place: first, middle or last.
  */
 static const struct invalid_target_case_long_double {
+  /**
+   * The invalid target value.
+   *
+   * @var long double value.
+   */
   long double value;
+
+  /**
+   * The index where the value takes its place: first, middle or last.
+   *
+   * @var int position.
+   */
   int position;
 } invalid_target_cases_long_double[] = {
   {-0.1L, 0},
