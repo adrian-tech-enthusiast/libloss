@@ -388,10 +388,10 @@ static int unit_test_softmax_cross_entropy_distribution_known_answers_long_doubl
   // compared within 1e-17, under double's precision. Valgrind computes long
   // double arithmetic at double precision, so a long double computed there
   // lands about 1e-16 from the expected values and fails the tolerance for a
-  // reason of the emulator, not of the function. valgrind-tests.sh sets
-  // LIBLOSS_UNDER_VALGRIND; when it is set the cases print one line and are
+  // reason of the emulator, not of the function. The Valgrind job
+  // sets UNDER_VALGRIND; when it is set the cases print one line and are
   // skipped, and every other case still runs.
-  if (getenv("LIBLOSS_UNDER_VALGRIND") != NULL) {
+  if (getenv("UNDER_VALGRIND") != NULL) {
     printf("isoftmax_cross_entropy_distributionl known answers: skipped under Valgrind, which computes long double arithmetic at double precision\n");
     return EXIT_SUCCESS;
   }
@@ -558,9 +558,9 @@ static int unit_test_softmax_cross_entropy_distribution_extreme_logits_long_doub
   // LDBL_MAX becomes an infinity there and the pair degenerates to
   // infinity minus infinity, which is NaN: the case would fail under
   // Valgrind for a reason of the emulator, not of the function.
-  // valgrind-tests.sh sets LIBLOSS_UNDER_VALGRIND; when it is set the case
+  // The Valgrind job sets UNDER_VALGRIND; when it is set the case
   // prints one line and is skipped, and every other case still runs.
-  if (getenv("LIBLOSS_UNDER_VALGRIND") != NULL) {
+  if (getenv("UNDER_VALGRIND") != NULL) {
     printf("isoftmax_cross_entropy_distributionl extreme logit case: skipped under Valgrind, which computes long double arithmetic at double precision\n");
   } else {
     // The largest finite long double and its negative; the zero target at the

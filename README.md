@@ -36,7 +36,7 @@ library like this one, so building against `loss.h` needs its `activation.h` as 
 pins `Lib Activation` v1.2.0, and the
 [v1.2.0 release](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v1.2.0)
 attaches the header: install it into the compiler's search path the same way as `loss.h`. In this
-repository, `.github/install_from_remote.sh` downloads it for the tests and the CI jobs.
+repository, `.github/deps.txt` pins it, and the build fetches it for the tests and the CI jobs.
 
 First, confirm the latest version available in
 their [releases page](https://github.com/adrian-tech-enthusiast/libloss/releases). At the time of this writing,
