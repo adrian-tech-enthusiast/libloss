@@ -170,7 +170,6 @@ static int unit_test_isoftmax_cross_entropy_gradient(const double *logits, int l
 static int unit_test_isoftmax_cross_entropy_gradientf(const float *logits, int len, int target, float *output, const float *expected) {
   float *gradient = isoftmax_cross_entropyf_derivative(logits, len, target, output);
   if (gradient == NULL) {
-    // The format takes a double; the int is promoted, so cast it explicitly.
     printf("isoftmax_cross_entropyf_derivative(len=%d, target=%d): Test Failed\n\n", len, target);
     return EXIT_FAILURE;
   }
