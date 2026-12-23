@@ -1,5 +1,9 @@
 # libloss
 
+| **Language** | **Coverage** |
+|---|---|
+| ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libloss/actions/workflows/unit-tests.yml) |
+
 A C library with the loss functions of neural networks and their derivatives: the quadratic loss,
 binary cross-entropy and softmax cross-entropy. It is one header.
 
