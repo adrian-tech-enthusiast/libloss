@@ -118,7 +118,8 @@ int run_quadratic_loss_unit_tests(void) {
       // Quadratic Loss(1.0, 4.0) approx 4.5.
       {1.0, 4.0, 4.5},
   };
-  for (int i = 0; i < 3; i++) {
+  int loss_row_count = sizeof(inputs_a) / sizeof(inputs_a[0]);
+  for (int i = 0; i < loss_row_count; i++) {
     if (unit_test_iquadratic_lossl(inputs_a[i][0], inputs_a[i][1], inputs_a[i][2]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
@@ -138,7 +139,8 @@ int run_quadratic_loss_unit_tests(void) {
       // Quadratic Loss'(1.0, 4.0) approx 3.0.
       {1.0, 4.0, 3.0},
   };
-  for (int j = 0; j < 3; j++) {
+  int derivative_row_count = sizeof(inputs_b) / sizeof(inputs_b[0]);
+  for (int j = 0; j < derivative_row_count; j++) {
     if (unit_test_iquadratic_lossl_derivative(inputs_b[j][0], inputs_b[j][1], inputs_b[j][2]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
