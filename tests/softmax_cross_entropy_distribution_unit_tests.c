@@ -576,10 +576,31 @@ static int unit_test_softmax_cross_entropy_distribution_extreme_logits_long_doub
 }
 
 /**
+ * Tell whether two numbers are the same, bit for bit.
+ *
+ * Two numbers with the same value and the same sign have the same bits: 0.0 and
+ * -0.0 differ in the sign, and "not a number" equals nothing. Their bytes can't
+ * be compared, because a long double has some that hold no part of the number.
+ * A float or a double keeps its value and its sign as a long double.
+ *
+ * @param long double first
+ *   The one number.
+ * @param long double second
+ *   The other number.
+ *
+ * @return int
+ *   1 when they are the same, otherwise 0.
+ */
+static int unit_test_same_number(long double first, long double second) {
+  int same_sign = ((signbit(first) != 0) == (signbit(second) != 0));
+  return (first == second) && same_sign;
+}
+
+/**
  * Unit testing for the one-hot rows of the two-logit row {1, 2} giving exactly
  * the class form's loss and gradient, in every class, in double.
  *
- * The comparison is exact equality: a one-hot row at class k must give the
+ * The comparison is bit for bit: a one-hot row at class k must give the
  * class form's bits, because the loss adds only the term at k, 1 * x is x,
  * and the targets' sum S is 1.
  *
@@ -613,12 +634,12 @@ static int unit_test_softmax_cross_entropy_distribution_one_hot_matches_class_fo
       return EXIT_FAILURE;
     }
     // The one-hot row must give the class form's bits exactly.
-    if (distribution_loss != class_loss) {
+    if (unit_test_same_number(distribution_loss, class_loss) == 0) {
       printf("isoftmax_cross_entropy_distribution(double, one-hot at class %d, loss): Test Failed\n\n", k);
       return EXIT_FAILURE;
     }
     for (int i = 0; i < 2; i++) {
-      if (distribution_gradient[i] != class_gradient[i]) {
+      if (unit_test_same_number(distribution_gradient[i], class_gradient[i]) == 0) {
         printf("isoftmax_cross_entropy_distribution_derivative(double, one-hot at class %d, element %d): Test Failed\n\n", k, i);
         return EXIT_FAILURE;
       }
@@ -662,12 +683,12 @@ static int unit_test_softmax_cross_entropy_distribution_one_hot_matches_class_fo
       return EXIT_FAILURE;
     }
     // The one-hot row must give the class form's bits exactly.
-    if (distribution_loss != class_loss) {
+    if (unit_test_same_number(distribution_loss, class_loss) == 0) {
       printf("isoftmax_cross_entropy_distributionf(float, one-hot at class %d, loss): Test Failed\n\n", k);
       return EXIT_FAILURE;
     }
     for (int i = 0; i < 2; i++) {
-      if (distribution_gradient[i] != class_gradient[i]) {
+      if (unit_test_same_number(distribution_gradient[i], class_gradient[i]) == 0) {
         printf("isoftmax_cross_entropy_distributionf_derivative(float, one-hot at class %d, element %d): Test Failed\n\n", k, i);
         return EXIT_FAILURE;
       }
@@ -711,12 +732,12 @@ static int unit_test_softmax_cross_entropy_distribution_one_hot_matches_class_fo
       return EXIT_FAILURE;
     }
     // The one-hot row must give the class form's bits exactly.
-    if (distribution_loss != class_loss) {
+    if (unit_test_same_number(distribution_loss, class_loss) == 0) {
       printf("isoftmax_cross_entropy_distributionl(long double, one-hot at class %d, loss): Test Failed\n\n", k);
       return EXIT_FAILURE;
     }
     for (int i = 0; i < 2; i++) {
-      if (distribution_gradient[i] != class_gradient[i]) {
+      if (unit_test_same_number(distribution_gradient[i], class_gradient[i]) == 0) {
         printf("isoftmax_cross_entropy_distributionl_derivative(long double, one-hot at class %d, element %d): Test Failed\n\n", k, i);
         return EXIT_FAILURE;
       }
