@@ -1,3 +1,11 @@
+/**
+ * @file loss.h
+ * @brief The loss functions of neural networks, and their derivatives.
+ *
+ * @see https://www.deeplearningbook.org/contents/mlp.html
+ *   Goodfellow, I., Bengio, Y. and Courville, A. (2016). Deep Learning. MIT Press,
+ *   section 6.2.2.
+ */
 #ifndef LOSS_H
 #define LOSS_H
 
@@ -21,13 +29,13 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libloss needs the usu
  *
  * The quadratic loss function, often referred to as "squared error loss", measures
  * how far off predictions are from the actual values. It calculates the quadratic
- * loss between the true value 'y' and the prediction 'ŷ'.
+ * loss between the true value 'y' and the prediction 'y_hat'.
  *
  * 1. Definition:
- *    iquadratic_loss(y, ŷ) = (1/2) * (y - ŷ)²
+ *    iquadratic_loss(y, y_hat) = (1/2) * (y - y_hat)^2
  *
- * 2. The derivative of the quadratic loss function with respect to the predicted value ŷ is:
- *    iquadratic_loss'(y, ŷ) = ŷ - y
+ * 2. The derivative of the quadratic loss function with respect to the predicted value y_hat is:
+ *    iquadratic_loss'(y, y_hat) = y_hat - y
  *
  * Note: We define the function as 'static inline' to enhance performance
  * and reduce execution time. This choice is made because the function is
@@ -35,7 +43,9 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libloss needs the usu
  * into the code where it is invoked. Consequently, this approach minimizes the
  * overhead typically incurred by function calls.
  *
- * @see https://en.wikipedia.org/wiki/Loss_function#Quadratic_loss_function
+ * @see https://www.deeplearningbook.org/contents/ml.html
+ *   Deep Learning, section 5.1.4: the mean squared error, equation 5.4. This is one
+ *   term of it, times 1/2.
  */
 
 /**
@@ -152,7 +162,9 @@ static inline long double iquadratic_lossl_derivative(long double y, long double
  * finite too. The loss keeps its own stable form, because
  * log1p(exp(-|logit|)) is neither a sigmoid nor a softmax.
  *
- * @see https://en.wikipedia.org/wiki/Cross_entropy
+ * @see https://www.deeplearningbook.org/contents/mlp.html
+ *   Deep Learning, section 6.2.2.2: equations 6.24 to 6.26, for a y of 0 or 1. The
+ *   section also says why the loss is computed from the logit.
  */
 
 /**
@@ -371,7 +383,9 @@ static inline long double ibinary_cross_entropyl_derivative(long double y, long 
  * softmax underflows to 0 and its log gives infinity, where the loss is 2000;
  * only the derivative reuses the activation library's isoftmax.
  *
- * @see https://en.wikipedia.org/wiki/Cross_entropy
+ * @see https://www.deeplearningbook.org/contents/mlp.html
+ *   Deep Learning, section 6.2.2.3: the loss is equation 6.30 with the other sign,
+ *   and the largest logit is subtracted as in equation 6.33.
  */
 
 /**
@@ -684,7 +698,9 @@ static inline long double *isoftmax_cross_entropyl_derivative(const long double 
  * the loss into NaN. The derivative checks every target before it writes
  * anything.
  *
- * @see https://en.wikipedia.org/wiki/Cross_entropy
+ * @see https://www.deeplearningbook.org/contents/mlp.html
+ *   Deep Learning, section 6.2.2.3: each term is equation 6.30 with the other sign,
+ *   and the largest logit is subtracted as in equation 6.33.
  */
 
 /**

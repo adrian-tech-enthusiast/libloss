@@ -1,8 +1,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <test.h>
 #include "../include/loss.h"
 #include "binary_cross_entropy_unit_tests.h"
+
+/**
+ * The room for a check's name: the name of a function and its case.
+ */
+#define NAME_SIZE 160
 
 /**
  * Unit testing for the ibinary_cross_entropy(x1, x2) function.
@@ -19,19 +25,11 @@
  */
 static int unit_test_ibinary_cross_entropy(double x1, double x2, double expected) {
   double result = ibinary_cross_entropy(x1, x2);
-  printf("ibinary_cross_entropy(%.1f, %.1f):\n", x1, x2);
-  printf("  Expected: %.11f \n", expected);
-  printf("  Got:      %.11f \n", result);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "ibinary_cross_entropy(%g, %g)", x1, x2);  // A name that is cut still names the function.
   // The tolerance matches the family's double comparison tolerance.
-  printf("  Result:   ");
   double tolerance = 0.0000000000001;
-  if (fabs(result - expected) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  return unit_test_value(name, result, expected, tolerance);
 }
 
 /**
@@ -49,21 +47,12 @@ static int unit_test_ibinary_cross_entropy(double x1, double x2, double expected
  */
 static int unit_test_ibinary_cross_entropyf(float x1, float x2, float expected) {
   float result = ibinary_cross_entropyf(x1, x2);
-  // The format takes a double; the float is promoted, so cast it explicitly.
-  printf("ibinary_cross_entropyf(%.1f, %.1f):\n", (double)x1, (double)x2);
-  printf("  Expected: %.11f \n", (double)expected);
-  printf("  Got:      %.11f \n", (double)result);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyf(%g, %g)", (double)x1, (double)x2);  // A name that is cut still names the function.
   // The float results land within about 1 ulp of the expected value, which is
   // more than 1e-7 at these magnitudes, so the tolerance is 1e-6.
-  printf("  Result:   ");
   float tolerance = 0.000001f;
-  if (fabsf(result - expected) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  return unit_test_valuef(name, result, expected, tolerance);
 }
 
 /**
@@ -81,20 +70,11 @@ static int unit_test_ibinary_cross_entropyf(float x1, float x2, float expected) 
  */
 static int unit_test_ibinary_cross_entropyl(long double x1, long double x2, long double expected) {
   long double result = ibinary_cross_entropyl(x1, x2);
-  printf("ibinary_cross_entropyl(%.1Lf, %.1Lf):\n", x1, x2);
-  printf("  Expected: %.11Lf \n", expected);
-  printf("  Got:      %.11Lf \n", result);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyl(%Lg, %Lg)", x1, x2);  // A name that is cut still names the function.
   // The tolerance matches the family's long double comparison tolerance.
-  printf("  Result:   ");
   long double tolerance = 0.0000000000001L;
-  // fabs would truncate the difference to a double; fabsl keeps it a long double.
-  if (fabsl(result - expected) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  return unit_test_valuel(name, result, expected, tolerance);
 }
 
 /**
@@ -112,19 +92,11 @@ static int unit_test_ibinary_cross_entropyl(long double x1, long double x2, long
  */
 static int unit_test_ibinary_cross_entropy_derivative(double x1, double x2, double expected) {
   double result = ibinary_cross_entropy_derivative(x1, x2);
-  printf("ibinary_cross_entropy_derivative(%.1f, %.1f):\n", x1, x2);
-  printf("  Expected: %.11f \n", expected);
-  printf("  Got:      %.11f \n", result);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "ibinary_cross_entropy_derivative(%g, %g)", x1, x2);  // A name that is cut still names the function.
   // The tolerance matches the family's double comparison tolerance.
-  printf("  Result:   ");
   double tolerance = 0.0000000000001;
-  if (fabs(result - expected) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  return unit_test_value(name, result, expected, tolerance);
 }
 
 /**
@@ -142,20 +114,11 @@ static int unit_test_ibinary_cross_entropy_derivative(double x1, double x2, doub
  */
 static int unit_test_ibinary_cross_entropyf_derivative(float x1, float x2, float expected) {
   float result = ibinary_cross_entropyf_derivative(x1, x2);
-  // The format takes a double; the float is promoted, so cast it explicitly.
-  printf("ibinary_cross_entropyf_derivative(%.1f, %.1f):\n", (double)x1, (double)x2);
-  printf("  Expected: %.11f \n", (double)expected);
-  printf("  Got:      %.11f \n", (double)result);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyf_derivative(%g, %g)", (double)x1, (double)x2);  // A name that is cut still names the function.
   // The tolerance matches the float tolerance of the family's array tests.
-  printf("  Result:   ");
   float tolerance = 0.000001f;
-  if (fabsf(result - expected) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  return unit_test_valuef(name, result, expected, tolerance);
 }
 
 /**
@@ -173,20 +136,11 @@ static int unit_test_ibinary_cross_entropyf_derivative(float x1, float x2, float
  */
 static int unit_test_ibinary_cross_entropyl_derivative(long double x1, long double x2, long double expected) {
   long double result = ibinary_cross_entropyl_derivative(x1, x2);
-  printf("ibinary_cross_entropyl_derivative(%.1Lf, %.1Lf):\n", x1, x2);
-  printf("  Expected: %.11Lf \n", expected);
-  printf("  Got:      %.11Lf \n", result);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyl_derivative(%Lg, %Lg)", x1, x2);  // A name that is cut still names the function.
   // The tolerance matches the family's long double comparison tolerance.
-  printf("  Result:   ");
   long double tolerance = 0.0000000000001L;
-  // fabs would truncate the difference to a double; fabsl keeps it a long double.
-  if (fabsl(result - expected) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  return unit_test_valuel(name, result, expected, tolerance);
 }
 
 /**
@@ -216,20 +170,11 @@ static int unit_test_binary_cross_entropy_finite_difference_double(double y, dou
   double step_width = 2 * step;
   double difference_quotient = loss_difference / step_width;
   double derivative = ibinary_cross_entropy_derivative(y, logit);
-  double difference = difference_quotient - derivative;
-  printf("ibinary_cross_entropy_derivative finite difference(%.1f, %.1f):\n", y, logit);
-  printf("  Expected: %.11f \n", derivative);
-  printf("  Got:      %.11f \n", difference_quotient);
-  printf("  Result:   ");
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "ibinary_cross_entropy_derivative finite difference(%g, %g)", y, logit);  // A name that is cut still names the function.
   // The tolerance leaves a wide margin over the measured finite-difference error.
   double tolerance = 0.000001;
-  if (fabs(difference) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  return unit_test_value(name, difference_quotient, derivative, tolerance);
 }
 
 /**
@@ -256,20 +201,10 @@ static int unit_test_binary_cross_entropy_finite_difference_float(float y, float
   float step_width = 2 * step;
   float difference_quotient = loss_difference / step_width;
   float derivative = ibinary_cross_entropyf_derivative(y, logit);
-  float difference = difference_quotient - derivative;
-  // The format takes a double; the float is promoted, so cast it explicitly.
-  printf("ibinary_cross_entropyf_derivative finite difference(%.1f, %.1f):\n", (double)y, (double)logit);
-  printf("  Expected: %.11f \n", (double)derivative);
-  printf("  Got:      %.11f \n", (double)difference_quotient);
-  printf("  Result:   ");
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyf_derivative finite difference(%g, %g)", (double)y, (double)logit);  // A name that is cut still names the function.
   float tolerance = 0.001f;
-  if (fabsf(difference) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  return unit_test_valuef(name, difference_quotient, derivative, tolerance);
 }
 
 /**
@@ -294,20 +229,10 @@ static int unit_test_binary_cross_entropy_finite_difference_long_double(long dou
   long double step_width = 2 * step;
   long double difference_quotient = loss_difference / step_width;
   long double derivative = ibinary_cross_entropyl_derivative(y, logit);
-  long double difference = difference_quotient - derivative;
-  printf("ibinary_cross_entropyl_derivative finite difference(%.1Lf, %.1Lf):\n", y, logit);
-  printf("  Expected: %.11Lf \n", derivative);
-  printf("  Got:      %.11Lf \n", difference_quotient);
-  printf("  Result:   ");
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyl_derivative finite difference(%Lg, %Lg)", y, logit);  // A name that is cut still names the function.
   long double tolerance = 0.00000001L;
-  // fabs would truncate the difference to a double; fabsl keeps it a long double.
-  if (fabsl(difference) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
+  return unit_test_valuel(name, difference_quotient, derivative, tolerance);
 }
 
 /**
