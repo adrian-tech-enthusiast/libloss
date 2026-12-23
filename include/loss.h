@@ -1,9 +1,20 @@
 #ifndef LOSS_H
 #define LOSS_H
 
+#include <float.h>
+#include <limits.h>
 #include <math.h>
 #include <stddef.h>
 #include <activation.h>
+
+/**
+ * What libloss assumes about the machine. A compiler that has it otherwise
+ * stops here with the message.
+ */
+_Static_assert(CHAR_BIT == 8, "libloss needs bytes of 8 bits: the sizes of its numbers are counted in them");
+_Static_assert(INT_MAX == 2147483647, "libloss needs an int of 32 bits: the length of a vector is one");
+_Static_assert(FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128, "libloss needs the usual float of 32 bits (IEEE 754): its results would be rounded in another way");
+_Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libloss needs the usual double of 64 bits (IEEE 754): its results would be rounded in another way");
 
 /**
  * Mean Square Error / Quadratic Loss Function.
@@ -277,7 +288,7 @@ static inline float ibinary_cross_entropyf_derivative(float y, float logit) {
 /**
  * Calculates the binary cross-entropy loss for the given expected value and logit, as a long double.
  *
- * Formula: ibinary_cross_entropyl(y, logit) = max(logit, 0) - logit * y + log1pl(exp(-|logit|))
+ * Formula: ibinary_cross_entropyl(y, logit) = max(logit, 0) - logit * y + log1pl(expl(-|logit|))
  *
  * @param long double y
  *   The expected value, in the range [0, 1].
@@ -303,7 +314,7 @@ static inline long double ibinary_cross_entropyl(long double y, long double logi
   long double decay_log = log1pl(decay_term);
   // max(logit, 0): the first term of the stable formula.
   long double positive_logit = fmaxl(logit, 0.0L);
-  // The stable formula: max(logit, 0) - logit * y + log1pl(exp(-|logit|)).
+  // The stable formula: max(logit, 0) - logit * y + log1pl(expl(-|logit|)).
   long double linear_term = positive_logit - logit * y;
   long double loss = linear_term + decay_log;
   return loss;

@@ -7,18 +7,10 @@
 /**
  * Main Unit Testing controller function.
  *
- * @param int argc
- *   The number of arguments passed by the user in the command line.
- * @param char const *argv[]
- *   Array of char, the arguments names.
- *
  * @return int
  *   The constant that represent the exit status.
  */
-int main(int argc, char const *argv[]) {
-  // The test app takes no arguments.
-  (void)argc;
-  (void)argv;
+int main(void) {
   if (run_quadratic_loss_unit_tests() == EXIT_FAILURE) {
     // Unit tests failed.
     return EXIT_FAILURE;
