@@ -2,7 +2,8 @@
 #define UNIT_TEST_CALLBACKS_H
 
 /**
- * Execute unit tests for the specified callback function with double values.
+ * Call a function with two numbers of the type double, and compare its result. The
+ * check is named after the function and the inputs.
  *
  * @param double input1
  *   The first input value.
@@ -21,7 +22,8 @@
 int unit_test_callback(double input1, double input2, double expected_output, const char *callback_name, double (*callback)(double, double));
 
 /**
- * Execute unit tests for the specified callback function with float values.
+ * Call a function with two numbers of the type float, and compare its result. The
+ * check is named after the function and the inputs.
  *
  * @param float input1
  *   The first input value.
@@ -40,7 +42,8 @@ int unit_test_callback(double input1, double input2, double expected_output, con
 int unit_test_callbackf(float input1, float input2, float expected_output, const char *callback_name, float (*callback)(float, float));
 
 /**
- * Execute unit tests for the specified callback function with long double values.
+ * Call a function with two numbers of the type long double, and compare its result. The
+ * check is named after the function and the inputs.
  *
  * @param long double input1
  *   The first input value.

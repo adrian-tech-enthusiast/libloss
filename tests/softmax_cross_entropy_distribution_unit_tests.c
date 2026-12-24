@@ -2,8 +2,14 @@
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
+#include <test.h>
 #include "../include/loss.h"
 #include "softmax_cross_entropy_distribution_unit_tests.h"
+
+/**
+ * The room for a check's name: the name of a function and its case.
+ */
+#define NAME_SIZE 160
 
 /**
  * Unit testing for the isoftmax_cross_entropy_distribution(logits, targets, len) function.
@@ -24,24 +30,16 @@
  */
 static int unit_test_isoftmax_cross_entropy_distribution(const double *logits, const double *targets, int len, double expected, const char *case_name) {
   double result = isoftmax_cross_entropy_distribution(logits, targets, len);
-  printf("isoftmax_cross_entropy_distribution (double), case %s:\n", case_name);
-  printf("  Expected: %.11f \n", expected);
-  printf("  Got:      %.11f \n", result);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "isoftmax_cross_entropy_distribution: %s", case_name);  // A name that is cut still names the function.
   // The tolerance matches the family's double comparison tolerance: double
   // carries about 16 significant digits, the results run from O(1) to O(1e3),
   // and the few rounding steps between expected and result (the exponentials,
   // their sum, the log, the weighted sum) each stay within 1 ulp, far below
   // 1e-13 at these sizes, and the large-logit results are exact. 1e-13 sits
   // above every rounding step and below any wrong answer.
-  printf("  Result:   ");
   double tolerance = 0.0000000000001;
-  if (fabs(result - expected) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("isoftmax_cross_entropy_distribution(double, %s): Test Failed\n\n", case_name);
-    return EXIT_FAILURE;
-  }
+  return unit_test_value(name, result, expected, tolerance);
 }
 
 /**
@@ -63,25 +61,16 @@ static int unit_test_isoftmax_cross_entropy_distribution(const double *logits, c
  */
 static int unit_test_isoftmax_cross_entropy_distributionf(const float *logits, const float *targets, int len, float expected, const char *case_name) {
   float result = isoftmax_cross_entropy_distributionf(logits, targets, len);
-  // The format takes a double; the float is promoted, so cast it explicitly.
-  printf("isoftmax_cross_entropy_distributionf (float), case %s:\n", case_name);
-  printf("  Expected: %.11f \n", (double)expected);
-  printf("  Got:      %.11f \n", (double)result);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "isoftmax_cross_entropy_distributionf: %s", case_name);  // A name that is cut still names the function.
   // Float carries about 7 significant digits, the results run from O(1) to
   // O(1e3), and the few rounding steps between expected and result (the
   // exponentials, their sum, the log, the weighted sum) each stay within
   // 1 ulp, about 1e-7 near 1, so the computed result lands within about 1e-6
   // of the expected value, and the large-logit results are exact. 1e-6 sits
   // above every rounding step and below any wrong answer.
-  printf("  Result:   ");
   float tolerance = 0.000001f;
-  if (fabsf(result - expected) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("isoftmax_cross_entropy_distributionf(float, %s): Test Failed\n\n", case_name);
-    return EXIT_FAILURE;
-  }
+  return unit_test_valuef(name, result, expected, tolerance);
 }
 
 /**
@@ -103,9 +92,8 @@ static int unit_test_isoftmax_cross_entropy_distributionf(const float *logits, c
  */
 static int unit_test_isoftmax_cross_entropy_distributionl(const long double *logits, const long double *targets, int len, long double expected, const char *case_name) {
   long double result = isoftmax_cross_entropy_distributionl(logits, targets, len);
-  printf("isoftmax_cross_entropy_distributionl (long double), case %s:\n", case_name);
-  printf("  Expected: %.21Lf \n", expected);
-  printf("  Got:      %.21Lf \n", result);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "isoftmax_cross_entropy_distributionl: %s", case_name);  // A name that is cut still names the function.
   // The result is compared at long double precision, not at the family's
   // double tolerance: long double carries about 19 significant digits, the
   // results run from O(1) to O(1e3), and the few rounding steps between
@@ -115,16 +103,8 @@ static int unit_test_isoftmax_cross_entropy_distributionl(const long double *log
   // results are exact. 1e-17 sits above that rounding and below the
   // difference a double computation would leave (about 1e-16 near 1), so a
   // variant computed in double cannot pass the known answers.
-  printf("  Result:   ");
   long double tolerance = 0.00000000000000001L;
-  // fabs would truncate the difference to a double; fabsl keeps it a long double.
-  if (fabsl(result - expected) < tolerance) {
-    printf("Test Passed\n\n");
-    return EXIT_SUCCESS;
-  } else {
-    printf("isoftmax_cross_entropy_distributionl(long double, %s): Test Failed\n\n", case_name);
-    return EXIT_FAILURE;
-  }
+  return unit_test_valuel(name, result, expected, tolerance);
 }
 
 /**
@@ -155,7 +135,6 @@ static int unit_test_isoftmax_cross_entropy_distribution_gradient(const double *
     printf("isoftmax_cross_entropy_distribution_derivative(double, %s): Test Failed\n\n", case_name);
     return EXIT_FAILURE;
   }
-  printf("isoftmax_cross_entropy_distribution_derivative (double), case %s:\n", case_name);
   // The tolerance matches the family's double comparison tolerance: double
   // carries about 16 significant digits, the gradient elements lie in [-1, 1],
   // and the few rounding steps between expected and result (the softmax's
@@ -164,19 +143,13 @@ static int unit_test_isoftmax_cross_entropy_distribution_gradient(const double *
   // 1e-13. The tolerance sits above every rounding step and below any wrong
   // answer.
   double tolerance = 0.0000000000001;
+  int failures = 0;
   for (int i = 0; i < len; i++) {
-    printf("  Element %d:\n", i);
-    printf("    Expected: %.11f \n", expected[i]);
-    printf("    Got:      %.11f \n", gradient[i]);
-    printf("    Result:   ");
-    if (fabs(gradient[i] - expected[i]) < tolerance) {
-      printf("Test Passed\n\n");
-    } else {
-      printf("isoftmax_cross_entropy_distribution_derivative(double, %s, element %d): Test Failed\n\n", case_name, i);
-      return EXIT_FAILURE;
-    }
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "isoftmax_cross_entropy_distribution_derivative: %s, element %d", case_name, i);  // A name that is cut still names the function.
+    failures += unit_test_value(name, gradient[i], expected[i], tolerance);
   }
-  return EXIT_SUCCESS;
+  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 /**
@@ -207,7 +180,6 @@ static int unit_test_isoftmax_cross_entropy_distribution_gradientf(const float *
     printf("isoftmax_cross_entropy_distributionf_derivative(float, %s): Test Failed\n\n", case_name);
     return EXIT_FAILURE;
   }
-  printf("isoftmax_cross_entropy_distributionf_derivative (float), case %s:\n", case_name);
   // The tolerance matches the float tolerance of the family's array tests:
   // float carries about 7 significant digits, the gradient elements lie in
   // [-1, 1], and the few rounding steps between expected and result (the
@@ -216,20 +188,13 @@ static int unit_test_isoftmax_cross_entropy_distribution_gradientf(const float *
   // the computed gradient lands within about 1e-6 of the expected value.
   // 1e-6 sits above every rounding step and below any wrong answer.
   float tolerance = 0.000001f;
+  int failures = 0;
   for (int i = 0; i < len; i++) {
-    printf("  Element %d:\n", i);
-    // The format takes a double; the floats are promoted, so cast them explicitly.
-    printf("    Expected: %.11f \n", (double)expected[i]);
-    printf("    Got:      %.11f \n", (double)gradient[i]);
-    printf("    Result:   ");
-    if (fabsf(gradient[i] - expected[i]) < tolerance) {
-      printf("Test Passed\n\n");
-    } else {
-      printf("isoftmax_cross_entropy_distributionf_derivative(float, %s, element %d): Test Failed\n\n", case_name, i);
-      return EXIT_FAILURE;
-    }
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "isoftmax_cross_entropy_distributionf_derivative: %s, element %d", case_name, i);  // A name that is cut still names the function.
+    failures += unit_test_valuef(name, gradient[i], expected[i], tolerance);
   }
-  return EXIT_SUCCESS;
+  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 /**
@@ -260,7 +225,6 @@ static int unit_test_isoftmax_cross_entropy_distribution_gradientl(const long do
     printf("isoftmax_cross_entropy_distributionl_derivative(long double, %s): Test Failed\n\n", case_name);
     return EXIT_FAILURE;
   }
-  printf("isoftmax_cross_entropy_distributionl_derivative (long double), case %s:\n", case_name);
   // The result is compared at long double precision, not at the family's
   // double tolerance: long double carries about 19 significant digits, the
   // gradient elements lie in [-1, 1], and the few rounding steps between
@@ -271,20 +235,13 @@ static int unit_test_isoftmax_cross_entropy_distribution_gradientl(const long do
   // the difference a double computation would leave (about 1e-16 near 1), so
   // a variant computed in double cannot pass the known answers.
   long double tolerance = 0.00000000000000001L;
+  int failures = 0;
   for (int i = 0; i < len; i++) {
-    printf("  Element %d:\n", i);
-    printf("    Expected: %.21Lf \n", expected[i]);
-    printf("    Got:      %.21Lf \n", gradient[i]);
-    printf("    Result:   ");
-    // fabs would truncate the difference to a double; fabsl keeps it a long double.
-    if (fabsl(gradient[i] - expected[i]) < tolerance) {
-      printf("Test Passed\n\n");
-    } else {
-      printf("isoftmax_cross_entropy_distributionl_derivative(long double, %s, element %d): Test Failed\n\n", case_name, i);
-      return EXIT_FAILURE;
-    }
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "isoftmax_cross_entropy_distributionl_derivative: %s, element %d", case_name, i);  // A name that is cut still names the function.
+    failures += unit_test_valuel(name, gradient[i], expected[i], tolerance);
   }
-  return EXIT_SUCCESS;
+  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 /**
@@ -576,27 +533,6 @@ static int unit_test_softmax_cross_entropy_distribution_extreme_logits_long_doub
 }
 
 /**
- * Tell whether two numbers are the same, bit for bit.
- *
- * Two numbers with the same value and the same sign have the same bits: 0.0 and
- * -0.0 differ in the sign, and "not a number" equals nothing. Their bytes can't
- * be compared, because a long double has some that hold no part of the number.
- * A float or a double keeps its value and its sign as a long double.
- *
- * @param long double first
- *   The one number.
- * @param long double second
- *   The other number.
- *
- * @return int
- *   1 when they are the same, otherwise 0.
- */
-static int unit_test_same_number(long double first, long double second) {
-  int same_sign = ((signbit(first) != 0) == (signbit(second) != 0));
-  return (first == second) && same_sign;
-}
-
-/**
  * Unit testing for the one-hot rows of the two-logit row {1, 2} giving exactly
  * the class form's loss and gradient, in every class, in double.
  *
@@ -634,12 +570,12 @@ static int unit_test_softmax_cross_entropy_distribution_one_hot_matches_class_fo
       return EXIT_FAILURE;
     }
     // The one-hot row must give the class form's bits exactly.
-    if (unit_test_same_number(distribution_loss, class_loss) == 0) {
+    if (unit_test_is_same_number(distribution_loss, class_loss) == 0) {
       printf("isoftmax_cross_entropy_distribution(double, one-hot at class %d, loss): Test Failed\n\n", k);
       return EXIT_FAILURE;
     }
     for (int i = 0; i < 2; i++) {
-      if (unit_test_same_number(distribution_gradient[i], class_gradient[i]) == 0) {
+      if (unit_test_is_same_number(distribution_gradient[i], class_gradient[i]) == 0) {
         printf("isoftmax_cross_entropy_distribution_derivative(double, one-hot at class %d, element %d): Test Failed\n\n", k, i);
         return EXIT_FAILURE;
       }
@@ -683,12 +619,12 @@ static int unit_test_softmax_cross_entropy_distribution_one_hot_matches_class_fo
       return EXIT_FAILURE;
     }
     // The one-hot row must give the class form's bits exactly.
-    if (unit_test_same_number(distribution_loss, class_loss) == 0) {
+    if (unit_test_is_same_numberf(distribution_loss, class_loss) == 0) {
       printf("isoftmax_cross_entropy_distributionf(float, one-hot at class %d, loss): Test Failed\n\n", k);
       return EXIT_FAILURE;
     }
     for (int i = 0; i < 2; i++) {
-      if (unit_test_same_number(distribution_gradient[i], class_gradient[i]) == 0) {
+      if (unit_test_is_same_numberf(distribution_gradient[i], class_gradient[i]) == 0) {
         printf("isoftmax_cross_entropy_distributionf_derivative(float, one-hot at class %d, element %d): Test Failed\n\n", k, i);
         return EXIT_FAILURE;
       }
@@ -732,12 +668,12 @@ static int unit_test_softmax_cross_entropy_distribution_one_hot_matches_class_fo
       return EXIT_FAILURE;
     }
     // The one-hot row must give the class form's bits exactly.
-    if (unit_test_same_number(distribution_loss, class_loss) == 0) {
+    if (unit_test_is_same_numberl(distribution_loss, class_loss) == 0) {
       printf("isoftmax_cross_entropy_distributionl(long double, one-hot at class %d, loss): Test Failed\n\n", k);
       return EXIT_FAILURE;
     }
     for (int i = 0; i < 2; i++) {
-      if (unit_test_same_number(distribution_gradient[i], class_gradient[i]) == 0) {
+      if (unit_test_is_same_numberl(distribution_gradient[i], class_gradient[i]) == 0) {
         printf("isoftmax_cross_entropy_distributionl_derivative(long double, one-hot at class %d, element %d): Test Failed\n\n", k, i);
         return EXIT_FAILURE;
       }
@@ -944,7 +880,9 @@ static int unit_test_softmax_cross_entropy_distribution_null_pointers_long_doubl
 static int unit_test_softmax_cross_entropy_distribution_invalid_lengths_double(void) {
   printf("isoftmax_cross_entropy_distribution invalid lengths (double):\n");
   double logits[] = {1.0, 2.0, 3.0};
-  double targets[] = {0.2, 0.3, 0.5};
+  // The targets are static, because gcc 15 at -O3 otherwise warns about reads that
+  // a refused length never reaches.
+  static const double targets[] = {0.2, 0.3, 0.5};
   // The sentinel marks the output elements the derivative must not write;
   // 99.0 is a value no expected result holds, so a write a refused call makes
   // fails the check.
@@ -988,17 +926,17 @@ static int unit_test_softmax_cross_entropy_distribution_invalid_lengths_double(v
 static int unit_test_softmax_cross_entropy_distribution_invalid_lengths_float(void) {
   printf("isoftmax_cross_entropy_distribution invalid lengths (float):\n");
   float logits[] = {1.0f, 2.0f, 3.0f};
-  float targets[] = {0.2f, 0.3f, 0.5f};
+  // The targets are static, because gcc 15 at -O3 otherwise warns about reads that
+  // a refused length never reaches.
+  static const float targets[] = {0.2f, 0.3f, 0.5f};
   // The sentinel marks the output elements the derivative must not write;
   // 99.0f is a value no expected result holds, so a write a refused call makes
   // fails the check.
   float sentinel = 99.0f;
   float output[] = {99.0f, 99.0f, 99.0f};
   int output_len = sizeof(output) / sizeof(float);
-  // The invalid lengths: a length of 0 and of -1. They are volatile because
-  // gcc 15 at -O3 otherwise warns about reads that a refused length never
-  // reaches.
-  volatile int invalid_lens[] = {0, -1};
+  // The invalid lengths: a length of 0 and of -1.
+  int invalid_lens[] = {0, -1};
   int lens_len = sizeof(invalid_lens) / sizeof(int);
   for (int i = 0; i < lens_len; i++) {
     float loss = isoftmax_cross_entropy_distributionf(logits, targets, invalid_lens[i]);

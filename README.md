@@ -5,7 +5,9 @@
 | ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libloss/actions/workflows/unit-tests.yml) |
 
 A C library with the loss functions of neural networks and their derivatives: the quadratic loss,
-binary cross-entropy and softmax cross-entropy. It is one header.
+binary cross-entropy and softmax cross-entropy. Both cross-entropies follow
+[section 6.2.2](https://www.deeplearningbook.org/contents/mlp.html) of the book Deep Learning. The
+library is one header.
 
 ## Features
 
@@ -16,6 +18,26 @@ binary cross-entropy and softmax cross-entropy. It is one header.
   probabilities, so a large logit doesn't give an infinity.
 - **Nothing to link:** no library file, no global state, no allocation.
 
+## Standards and papers
+
+All of it comes from one book: Ian Goodfellow, Yoshua Bengio and Aaron Courville,
+[Deep Learning](https://www.deeplearningbook.org) (MIT Press, 2016).
+
+| Place in the book | What the library takes from it | Where |
+|---|---|---|
+| [section 6.2.2.2](https://www.deeplearningbook.org/contents/mlp.html), equations 6.24 to 6.26 | the cross-entropy of a sigmoid, computed from the logit | `ibinary_cross_entropy()` |
+| [section 6.2.2.3](https://www.deeplearningbook.org/contents/mlp.html), equation 6.30 | the logarithm of a softmax; the loss is the same with the other sign | `isoftmax_cross_entropy()`, `isoftmax_cross_entropy_distribution()` |
+| the same, equation 6.33 | the largest logit is subtracted first, so that large logits stay finite | the same two |
+| [section 5.1.4](https://www.deeplearningbook.org/contents/ml.html), equation 5.4 | the squared error | `iquadratic_loss()` |
+
+What is different:
+
+- **More than one right answer:** the book's cross-entropies are for a label, which is 0 or 1, or one
+  class. `ibinary_cross_entropy()` also takes a probability between 0 and 1, and
+  `isoftmax_cross_entropy_distribution()` one for each class.
+- **One prediction at a time:** the book's equation 5.4 is the mean over many. `iquadratic_loss()` gives
+  one term of it, times 1/2, so that its derivative is the plain difference.
+
 ## Requirements
 
 You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. These
@@ -23,7 +45,7 @@ libraries come first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [1.2.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v1.2.0) or later | the GELU activation, header only |
+| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [1.2.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v1.2.0) or later | sigmoid and softmax for the derivatives, header only |
 
 ## Installation
 
