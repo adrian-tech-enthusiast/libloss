@@ -52,10 +52,10 @@ libraries come first:
 The library is one header, `loss.h`: each function is `static inline`, so there is nothing to link.
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libloss/releases). These commands install
-version 1.2.0:
+version 1.2.1:
 
 ```bash
-VERSION=v1.2.0
+VERSION=v1.2.1
 sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/$VERSION/include/loss.h -o /usr/local/include/loss.h
 ```
 
