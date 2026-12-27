@@ -16,6 +16,7 @@ library is one header.
   `long double` with the suffix `l`.
 - **Finite for large scores:** both cross-entropies are computed from the logits, not from
   probabilities, so a large logit doesn't give an infinity.
+- **All digits for a sure prediction:** a loss or a gradient that is close to 0 isn't rounded to 0.
 - **Nothing to link:** no library file, no global state, no allocation.
 
 ## Standards and papers
@@ -45,7 +46,7 @@ libraries come first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [1.2.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v1.2.0) or later | sigmoid and softmax for the derivatives, header only |
+| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v2.0.0) or later | sigmoid and softmax for the derivatives, header only |
 
 ## Installation
 
@@ -127,21 +128,23 @@ order, and in each one the loss comes first and its derivative behind it:
 | Part | Its functions | What it takes from libactivation |
 |---|---|---|
 | quadratic loss | `loss_quadratic()` | nothing |
-| binary cross-entropy | `loss_binary_cross_entropy()` | the sigmoid, for the derivative |
-| softmax cross-entropy against one class | `loss_softmax_cross_entropy()` | softmax, for the derivative |
-| softmax cross-entropy against a probability for each class | `loss_softmax_cross_entropy_distribution()` | softmax, for the derivative |
+| binary cross-entropy | `loss_binary_cross_entropy()` | the sigmoid for the derivative, and `activation_weigh()`, where a weight of 0 gives 0 also for an infinity |
+| softmax cross-entropy against one class | `loss_softmax_cross_entropy()` | the largest score, and softmax for the derivative |
+| softmax cross-entropy against a probability for each class | `loss_softmax_cross_entropy_distribution()` | the same two, `activation_weigh()`, and the question whether two arrays overlap |
 
-The last part also calls two steps of the one before it: `loss_internal_largest_logit()` and
-`loss_internal_log_exponential_sum()`.
+The last part also calls a step of the one before it,
+`loss_internal_exponential_sum_without_largest()`, and one of the binary cross-entropy,
+`loss_internal_is_probability()`.
 
 This is the way of `loss_softmax_cross_entropy()`:
 
 1. It refuses missing logits, a count below 1, and a class that isn't there.
-2. It finds the largest logit.
+2. It finds the largest logit. When that isn't a finite number, there is no loss, and the answer is
+   NaN.
 3. It adds up the exponential of each logit less the largest one. So no exponential is above 1,
-   however large the logits are.
-4. The loss is the logarithm of this sum, and how far the logit of the target lies below the largest
-   one.
+   however large the logits are. The one of the largest logit itself is 1, and it is left out.
+4. The loss is `log1p()` of this sum, which adds the 1 without losing the digits of a small sum, and
+   how far the logit of the target lies below the largest one.
 
 Each function stands there three times, once for each precision. So a change in one of them belongs
 into the two others too.
@@ -160,6 +163,21 @@ training goes away from the right answer.
 | `isoftmax_cross_entropy(logits, len, target)` | `loss_softmax_cross_entropy(logits, count, target_class)`, in the same order |
 | `isoftmax_cross_entropy_distribution(logits, targets, len)` | `loss_softmax_cross_entropy_distribution(logits, targets, count)`, in the same order |
 | `iquadratic_lossf_derivative()`, with the suffix in the middle | `loss_quadratic_derivativef()`, and so on for each `f` and `l` |
+
+Some calls answer otherwise now. The first three rows change what a training sees:
+
+| Call | Version 1 | Version 2 |
+|---|---|---|
+| a prediction that is sure and right, such as the logits 40 and 0 for the first class | a loss of 0, and 0 as the gradient of this class | 4.2e-18 and -4.2e-18, with all their digits |
+| `loss_binary_cross_entropy()` with a target close to 0 or 1 | wrong by more than half of its value for `float` | right |
+| the softmax losses of many classes for `float` | wrong by 0.01 % for a million, and by up to 16 % for 30 million | right |
+| `loss_binary_cross_entropy()` with an infinite logit | NaN | 0 when the logit is right, otherwise infinity |
+| a gradient for a logit that is NaN or +infinity, or for logits that are all -infinity | an array of NaN | NULL, and nothing is written |
+| a gradient that overlaps the targets, or a part of the logits | wrong numbers | NULL, and nothing is written |
+| targets that are all 0, with logits that are no numbers | a loss of 0 | NaN |
+
+So look for NULL when you ask for a gradient. All other results can differ in their last digits, so
+a training that starts again from the same numbers doesn't end with the same bits.
 
 ## Contributing
 

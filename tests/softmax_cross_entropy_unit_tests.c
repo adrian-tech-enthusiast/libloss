@@ -10,6 +10,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include <test.h>
 #include "../include/loss.h"
 #include "softmax_case.h"
 #include "softmax_cross_entropy_unit_tests.h"
@@ -45,6 +46,22 @@ static const struct softmax_case cases[] = {
   {{"a count of -1", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, -1, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
   {{"a class of -1", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, -1}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
   {{"a class behind the last one", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 3}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"a sure and right prediction, in the first place", {20.0L, 0.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 2, 0}, 2.061153620314380703238982798877915235603e-09L, 0, {-2.061153618190203581430862129474592690752e-09L, 2.061153618190203581430862129474592690752e-09L, 0.0L}, 8},
+  {{"a very sure and right prediction, in the last place", {0.0L, 1.0L, 60.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 2}, 3.255917484964052639743197815871419590071e-26L, 0, {8.756510762696520338488732515634401041162e-27L, 2.380266408694400605894324511302986141481e-26L, -3.255917484964052639743197762866426245597e-26L}, 8},
+  {{"a sure and right prediction between two others", {0.0L, 40.0L, 10.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 1}, 9.358047804265265898521830563376773046812e-14L, 0, {4.248354255291191432307130076927865045425e-18L, -9.358047804264828033228296007213649141033e-14L, 9.357622968839298914085065294205956354528e-14L}, 8},
+  {{"two logits that are the largest, and the target is the first of them", {50.0L, 50.0L, 1.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 0}, 0.6931471805599453094174942657413447412724L, 0, {-0.5000000000000000000001310721415840865984L, 0.4999999999999999999998689278584159134016L, 2.621442831681731968585215455164194282064e-22L}, 8},
+  {{"NaN in the first place, and the target in the first", {NAN, 1.0L, 2.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"NaN in the first place, and the target in the last", {NAN, 1.0L, 2.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 2}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"NaN in the last place, and the target in the first", {1.0L, 2.0L, NAN, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"NaN in the last place, and the target in the last", {1.0L, 2.0L, NAN, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 2}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"a logit of +infinity, and the target in the first", {1.0L, INFINITY, 2.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"a logit of +infinity, and the target in the last", {1.0L, INFINITY, 2.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 2}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"logits that are all -infinity, and the target in the first", {-INFINITY, -INFINITY, -INFINITY, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"logits that are all -infinity, and the target in the last", {-INFINITY, -INFINITY, -INFINITY, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 2}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"a gradient that begins at the second logit", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 1, 3, 2}, 0.4076059644443803044829199045450704514729L, 1, {0.0L, 0.0L, 0.0L}, 8},
+  {{"a gradient that begins at the last logit", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 2, 3, 2}, 0.4076059644443803044829199045450704514729L, 1, {0.0L, 0.0L, 0.0L}, 8},
+  {{"a gradient that ends at the first logit", {UNTOUCHED, UNTOUCHED, 1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 2, MISSING, 0, 3, 2}, 0.4076059644443803044829199045450704514729L, 1, {0.0L, 0.0L, 0.0L}, 8},
+  {{"a gradient that ends at the second logit", {UNTOUCHED, 1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 1, MISSING, 0, 3, 2}, 0.4076059644443803044829199045450704514729L, 1, {0.0L, 0.0L, 0.0L}, 8},
 };
 
 /**
@@ -125,6 +142,71 @@ static void call_long_double_loss(const struct softmax_call *call, struct softma
   }
 }
 
+/**
+ * How many classes the check of a long vector has.
+ */
+#define MANY_CLASSES 1048576
+
+/**
+ * Check a million classes for float. A sum that is kept in a float loses many digits there.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_many_classes(void) {
+  static float logits[MANY_CLASSES];
+  static float gradient[MANY_CLASSES];
+  for (int i = 0; i < MANY_CLASSES; i++) {
+    logits[i] = (float)(i % 4) / 8.0f;
+  }
+  float loss = loss_softmax_cross_entropyf(logits, MANY_CLASSES, 0);
+  const float *output = loss_softmax_cross_entropy_derivativef(logits, MANY_CLASSES, 0, gradient);
+  // Each expected value was calculated with 1,300 digits. Four times the epsilon passes.
+  int failure_count = unit_test_valuef("loss_softmax_cross_entropyf() of a million classes", loss, 14.0601877f, 14.0601877f * 4 * FLT_EPSILON);
+  failure_count += unit_test_report("loss_softmax_cross_entropy_derivativef() of a million classes", output == gradient, "gives its output back");
+  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_derivativef() of a million classes, at the first one", gradient[0], -0.999999217f, 0.999999217f * 4 * FLT_EPSILON);
+}
+
+/**
+ * Check a million classes for float, with a target whose probability is above one half. The
+ * gradient there is the sum of the others, which loses many digits in a float.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_likely_class_of_many(void) {
+  static float logits[MANY_CLASSES];
+  static float gradient[MANY_CLASSES];
+  int target_class = MANY_CLASSES / 2;
+  logits[target_class] = 15.0f;
+  float loss = loss_softmax_cross_entropyf(logits, MANY_CLASSES, target_class);
+  const float *output = loss_softmax_cross_entropy_derivativef(logits, MANY_CLASSES, target_class, gradient);
+  // Each expected value was calculated with 1,300 digits. Four times the epsilon passes.
+  int failure_count = unit_test_valuef("loss_softmax_cross_entropyf() of a million classes, a likely one", loss, 0.278208484f, 0.278208484f * 4 * FLT_EPSILON);
+  failure_count += unit_test_report("loss_softmax_cross_entropy_derivativef() of a million classes, a likely one", output == gradient, "gives its output back");
+  failure_count += unit_test_valuef("loss_softmax_cross_entropy_derivativef() of a million classes, at the likely one", gradient[target_class], -0.242861046f, 0.242861046f * 4 * FLT_EPSILON);
+  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_derivativef() of a million classes, beside the likely one", gradient[0], 2.31610563e-7f, 2.31610563e-7f * 4 * FLT_EPSILON);
+}
+
+/**
+ * Check the gradient of a single class: it is 0, and not -0. The table can't show it, because
+ * there, both are the same number.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_single_class(void) {
+  double gradient = 1;
+  float gradientf = 1;
+  long double gradientl = 1;
+  const double *output = loss_softmax_cross_entropy_derivative(&gradient, 1, 0, &gradient);
+  const float *outputf = loss_softmax_cross_entropy_derivativef(&gradientf, 1, 0, &gradientf);
+  const long double *outputl = loss_softmax_cross_entropy_derivativel(&gradientl, 1, 0, &gradientl);
+  int has_answer = output != NULL && outputf != NULL && outputl != NULL;
+  int has_sign = signbit(gradient) || signbit(gradientf) || signbit(gradientl);
+  return unit_test_report("the gradient of a single class", has_answer != 0 && has_sign == 0, "is 0 in each precision, and not -0");
+}
+
 /** {@inheritdoc} */
 int run_softmax_cross_entropy_unit_tests(void) {
   double long_epsilon = long_double_epsilon();
@@ -135,7 +217,9 @@ int run_softmax_cross_entropy_unit_tests(void) {
     {"loss_softmax_cross_entropyf()", "loss_softmax_cross_entropy_derivativef()", call_float_loss, (double)FLT_EPSILON, 1e-2, (long double)FLT_MAX},
     {"loss_softmax_cross_entropyl()", "loss_softmax_cross_entropy_derivativel()", call_long_double_loss, long_epsilon, 1e-6, long_largest},
   };
-  int failure_count = 0;
+  int failure_count = check_many_classes();
+  failure_count += check_likely_class_of_many();
+  failure_count += check_single_class();
   for (size_t i = 0; i < sizeof(losses) / sizeof(losses[0]); i++) {
     for (size_t k = 0; k < sizeof(cases) / sizeof(cases[0]); k++) {
       failure_count += check_softmax_case(&losses[i], &cases[k]);
