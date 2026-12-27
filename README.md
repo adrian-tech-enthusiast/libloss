@@ -169,7 +169,7 @@ Some calls answer otherwise now. The first three rows change what a training see
 | Call | Version 1 | Version 2 |
 |---|---|---|
 | a prediction that is sure and right, such as the logits 40 and 0 for the first class | a loss of 0, and 0 as the gradient of this class | 4.2e-18 and -4.2e-18, with all their digits |
-| `loss_binary_cross_entropy()` with a target close to 0 or 1 | wrong by as much as 46 % for `float` | right |
+| `loss_binary_cross_entropy()` with a target close to 0 or 1 | wrong by more than half of its value for `float` | right |
 | the softmax losses of many classes for `float` | wrong by 0.01 % for a million, and by up to 16 % for 30 million | right |
 | `loss_binary_cross_entropy()` with an infinite logit | NaN | 0 when the logit is right, otherwise infinity |
 | a gradient for a logit that is NaN or +infinity, or for logits that are all -infinity | an array of NaN | NULL, and nothing is written |

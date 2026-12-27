@@ -168,6 +168,27 @@ static int check_many_classes(void) {
 }
 
 /**
+ * Check a million classes for float, with a target whose probability is above one half. The
+ * gradient there is the sum of the others, which loses many digits in a float.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_likely_class_of_many(void) {
+  static float logits[MANY_CLASSES];
+  static float gradient[MANY_CLASSES];
+  int target_class = MANY_CLASSES / 2;
+  logits[target_class] = 15.0f;
+  float loss = loss_softmax_cross_entropyf(logits, MANY_CLASSES, target_class);
+  const float *output = loss_softmax_cross_entropy_derivativef(logits, MANY_CLASSES, target_class, gradient);
+  // Each expected value was calculated with 1,300 digits. Four times the epsilon passes.
+  int failure_count = unit_test_valuef("loss_softmax_cross_entropyf() of a million classes, a likely one", loss, 0.278208484f, 0.278208484f * 4 * FLT_EPSILON);
+  failure_count += unit_test_report("loss_softmax_cross_entropy_derivativef() of a million classes, a likely one", output == gradient, "gives its output back");
+  failure_count += unit_test_valuef("loss_softmax_cross_entropy_derivativef() of a million classes, at the likely one", gradient[target_class], -0.242861046f, 0.242861046f * 4 * FLT_EPSILON);
+  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_derivativef() of a million classes, beside the likely one", gradient[0], 2.31610563e-7f, 2.31610563e-7f * 4 * FLT_EPSILON);
+}
+
+/**
  * Check the gradient of a single class: it is 0, and not -0. The table can't show it, because
  * there, both are the same number.
  *
@@ -197,6 +218,7 @@ int run_softmax_cross_entropy_unit_tests(void) {
     {"loss_softmax_cross_entropyl()", "loss_softmax_cross_entropy_derivativel()", call_long_double_loss, long_epsilon, 1e-6, long_largest},
   };
   int failure_count = check_many_classes();
+  failure_count += check_likely_class_of_many();
   failure_count += check_single_class();
   for (size_t i = 0; i < sizeof(losses) / sizeof(losses[0]); i++) {
     for (size_t k = 0; k < sizeof(cases) / sizeof(cases[0]); k++) {

@@ -495,7 +495,8 @@ static inline double loss_internal_exponential_sum_without_largest(const double 
  *   The right answer: the index of the class, in the range [0, count - 1].
  *
  * @return double
- *   The loss; NAN for a NULL pointer, a count below 1 or a class outside the vector.
+ *   The loss. NAN for a NULL pointer, a count below 1, a class outside the vector, and logits
+ *   without an answer: one is NaN or +infinity, or all are -infinity.
  */
 static inline double loss_softmax_cross_entropy(const double *logits, int count, int target_class) {
   // No class fits a count below 1, so that one is refused here too.
@@ -554,7 +555,8 @@ static inline double loss_internal_probability_without_target(const double *prob
  *
  * @return double*
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1, a class
- *   outside the vector, or an output that the parameter above refuses; nothing is written then.
+ *   outside the vector, an output that the parameter above refuses, and logits without an
+ *   answer: one is NaN or +infinity, or all are -infinity. Nothing is written then.
  */
 static inline double* loss_softmax_cross_entropy_derivative(const double *logits, int count, int target_class, double *output) {
   // The softmax asks for all the rest.
@@ -616,7 +618,8 @@ static inline double loss_internal_exponential_sum_without_largestf(const float 
  *   The right answer: the index of the class, in the range [0, count - 1].
  *
  * @return float
- *   The loss; NAN for a NULL pointer, a count below 1 or a class outside the vector.
+ *   The loss. NAN for a NULL pointer, a count below 1, a class outside the vector, and logits
+ *   without an answer: one is NaN or +infinity, or all are -infinity.
  */
 static inline float loss_softmax_cross_entropyf(const float *logits, int count, int target_class) {
   // No class fits a count below 1, so that one is refused here too.
@@ -677,7 +680,8 @@ static inline double loss_internal_probability_without_targetf(const float *prob
  *
  * @return float*
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1, a class
- *   outside the vector, or an output that the parameter above refuses; nothing is written then.
+ *   outside the vector, an output that the parameter above refuses, and logits without an
+ *   answer: one is NaN or +infinity, or all are -infinity. Nothing is written then.
  */
 static inline float* loss_softmax_cross_entropy_derivativef(const float *logits, int count, int target_class, float *output) {
   // The softmax asks for all the rest.
@@ -738,7 +742,8 @@ static inline long double loss_internal_exponential_sum_without_largestl(const l
  *   The right answer: the index of the class, in the range [0, count - 1].
  *
  * @return long double
- *   The loss; NAN for a NULL pointer, a count below 1 or a class outside the vector.
+ *   The loss. NAN for a NULL pointer, a count below 1, a class outside the vector, and logits
+ *   without an answer: one is NaN or +infinity, or all are -infinity.
  */
 static inline long double loss_softmax_cross_entropyl(const long double *logits, int count, int target_class) {
   // No class fits a count below 1, so that one is refused here too.
@@ -800,7 +805,8 @@ static inline long double loss_internal_probability_without_targetl(const long d
  *
  * @return long double*
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1, a class
- *   outside the vector, or an output that the parameter above refuses; nothing is written then.
+ *   outside the vector, an output that the parameter above refuses, and logits without an
+ *   answer: one is NaN or +infinity, or all are -infinity. Nothing is written then.
  */
 static inline long double* loss_softmax_cross_entropy_derivativel(const long double *logits, int count, int target_class, long double *output) {
   // The softmax asks for all the rest.
@@ -883,8 +889,8 @@ static inline int loss_internal_are_probabilities(const double *targets, int cou
  *   How many classes there are, at least 1.
  *
  * @return double
- *   The loss; NAN for a NULL pointer, a count below 1 or a target outside the range
- *   [0, 1], NaN included.
+ *   The loss. NAN for a NULL pointer, a count below 1, a target outside the range [0, 1],
+ *   NaN included, and logits without an answer: one is NaN or +infinity, or all are -infinity.
  */
 static inline double loss_softmax_cross_entropy_distribution(const double *logits, const double *targets, int count) {
   if (logits == NULL || targets == NULL || count < 1) {
@@ -944,8 +950,9 @@ static inline double loss_internal_target_sum(const double *targets, int count) 
  *
  * @return double*
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1, a target
- *   outside the range [0, 1], NaN included, or an output that the parameter above refuses;
- *   nothing is written then.
+ *   outside the range [0, 1], NaN included, an output that the parameter above refuses, and
+ *   logits without an answer: one is NaN or +infinity, or all are -infinity. Nothing is
+ *   written then.
  */
 static inline double* loss_softmax_cross_entropy_distribution_derivative(const double *logits, const double *targets, int count, double *output) {
   if (targets == NULL || output == NULL) {
@@ -1003,8 +1010,8 @@ static inline int loss_internal_are_probabilitiesf(const float *targets, int cou
  *   How many classes there are, at least 1.
  *
  * @return float
- *   The loss; NAN for a NULL pointer, a count below 1 or a target outside the range
- *   [0, 1], NaN included.
+ *   The loss. NAN for a NULL pointer, a count below 1, a target outside the range [0, 1],
+ *   NaN included, and logits without an answer: one is NaN or +infinity, or all are -infinity.
  */
 static inline float loss_softmax_cross_entropy_distributionf(const float *logits, const float *targets, int count) {
   if (logits == NULL || targets == NULL || count < 1) {
@@ -1065,8 +1072,9 @@ static inline double loss_internal_target_sumf(const float *targets, int count) 
  *
  * @return float*
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1, a target
- *   outside the range [0, 1], NaN included, or an output that the parameter above refuses;
- *   nothing is written then.
+ *   outside the range [0, 1], NaN included, an output that the parameter above refuses, and
+ *   logits without an answer: one is NaN or +infinity, or all are -infinity. Nothing is
+ *   written then.
  */
 static inline float* loss_softmax_cross_entropy_distribution_derivativef(const float *logits, const float *targets, int count, float *output) {
   if (targets == NULL || output == NULL) {
@@ -1124,8 +1132,8 @@ static inline int loss_internal_are_probabilitiesl(const long double *targets, i
  *   How many classes there are, at least 1.
  *
  * @return long double
- *   The loss; NAN for a NULL pointer, a count below 1 or a target outside the range
- *   [0, 1], NaN included.
+ *   The loss. NAN for a NULL pointer, a count below 1, a target outside the range [0, 1],
+ *   NaN included, and logits without an answer: one is NaN or +infinity, or all are -infinity.
  */
 static inline long double loss_softmax_cross_entropy_distributionl(const long double *logits, const long double *targets, int count) {
   if (logits == NULL || targets == NULL || count < 1) {
@@ -1188,8 +1196,9 @@ static inline long double loss_internal_target_suml(const long double *targets, 
  *
  * @return long double*
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1, a target
- *   outside the range [0, 1], NaN included, or an output that the parameter above refuses;
- *   nothing is written then.
+ *   outside the range [0, 1], NaN included, an output that the parameter above refuses, and
+ *   logits without an answer: one is NaN or +infinity, or all are -infinity. Nothing is
+ *   written then.
  */
 static inline long double* loss_softmax_cross_entropy_distribution_derivativel(const long double *logits, const long double *targets, int count, long double *output) {
   if (targets == NULL || output == NULL) {
