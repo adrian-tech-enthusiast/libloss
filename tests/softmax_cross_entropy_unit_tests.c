@@ -1,947 +1,147 @@
-#include <stdio.h>
-#include <stdlib.h>
+/**
+ * @file softmax_cross_entropy_unit_tests.c
+ * @brief The tests of the softmax cross-entropy against one class.
+ *
+ * The expected values were calculated from the definitions in the header with 1,300 digits. They
+ * have 40, which is more than any long double keeps.
+ */
+
+#include <float.h>
 #include <math.h>
-#include <test.h>
+#include <stddef.h>
+#include <stdlib.h>
 #include "../include/loss.h"
+#include "softmax_case.h"
 #include "softmax_cross_entropy_unit_tests.h"
+#include "test_precision.h"
 
 /**
- * The room for a check's name: the name of a function and its case.
+ * A number that no result has. It stands in each place that a call mustn't write to.
  */
-#define NAME_SIZE 160
+#define UNTOUCHED 9.0L
 
 /**
- * Unit testing for the loss_softmax_cross_entropy(logits, len, target) function.
- *
- * @param const double *logits
- *   The pointer to a vector with the logits.
- * @param int len
- *   The vector length.
- * @param int target
- *   The index of the target class.
- * @param double expected
- *   The expected loss value.
- *
- * @return int
- *   The constant that represent the test exit status.
+ * The calls, with what is right for them. In most of them, the room has the logits first, then
+ * three numbers that nothing reads, and then the gradient.
  */
-static int unit_test_loss_softmax_cross_entropy(const double *logits, int len, int target, double expected) {
-  double result = loss_softmax_cross_entropy(logits, len, target);
-  char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "loss_softmax_cross_entropy(len=%d, target=%d)", len, target);  // A name that is cut still names the function.
-  // The tolerance matches the family's double comparison tolerance.
-  double tolerance = 0.0000000000001;
-  return unit_test_value(name, result, expected, tolerance);
+static const struct softmax_case cases[] = {
+  {{"the target as the largest class, in the last place", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 2}, 0.4076059644443803044829199045450704514729L, 0, {0.09003057317038045799802210148449179786793L, 0.2447284710547976524729596183407627971993L, -0.3347590442251781104709817198252545950672L}, 8},
+  {{"the target as the smallest class", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 0}, 2.407605964444380304482919904545070451473L, 0, {-0.9099694268296195420019778985155082021321L, 0.2447284710547976524729596183407627971993L, 0.6652409557748218895290182801747454049328L}, 8},
+  {{"the target between the two others", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 1}, 1.407605964444380304482919904545070451473L, 0, {0.09003057317038045799802210148449179786793L, -0.7552715289452023475270403816592372028007L, 0.6652409557748218895290182801747454049328L}, 8},
+  {{"the target as the largest class, in the first place", {2.0L, 1.0L, 0.1L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 0}, 0.4170300162778334826077878649511097074005L, 0, {-0.3409988611140320930859860242386571880282L, 0.2424329707047139215241720315321889500653L, 0.09856589040931817156181399270646823796294L}, 8},
+  {{"three equal logits", {5.0L, 5.0L, 5.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 1}, 1.098612288668109691395245236922525704647L, 0, {0.3333333333333333333333333333333333333333L, -0.6666666666666666666666666666666666666667L, 0.3333333333333333333333333333333333333333L}, 8},
+  {{"logits that are too large for the exponential", {800.0L, 800.0L, 801.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 2}, 0.5514447139320510890554705471741321990711L, 0, {0.2119415576170854450708405381807498237937L, 0.2119415576170854450708405381807498237937L, -0.4238831152341708901416810763614996475874L}, 8},
+  {{"equal logits that are too large for the exponential", {1000.0L, 1000.0L, 1000.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 0}, 1.098612288668109691395245236922525704647L, 0, {-0.6666666666666666666666666666666666666667L, 0.3333333333333333333333333333333333333333L, 0.3333333333333333333333333333333333333333L}, 8},
+  {{"equal logits that are too small for the exponential", {-1000.0L, -1000.0L, -1000.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 1}, 1.098612288668109691395245236922525704647L, 0, {0.3333333333333333333333333333333333333333L, -0.6666666666666666666666666666666666666667L, 0.3333333333333333333333333333333333333333L}, 8},
+  {{"one class", {0.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 1, 0}, 0.0L, 0, {0.0L, 0.0L, 0.0L}, 0},
+  {{"two logits that are far apart", {1000.0L, -1000.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 2, 1}, 2000.0L, 0, {1.0L, -1.0L, 0.0L}, 8},
+  {{"a class with a logit of -infinity", {-INFINITY, 1.0L, 2.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 2}, 0.3132616875182228340489954949678556419153L, 0, {0.0L, 0.2689414213699951207488407581781637256349L, -0.2689414213699951207488407581781637256349L}, 8},
+  {{"the target has a logit of -infinity", {1.0L, -INFINITY, 2.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 1}, INFINITY, 0, {0.2689414213699951207488407581781637256349L, -1.0L, 0.7310585786300048792511592418218362743651L}, 8},
+  {{"three logits that are far apart, and the target at the smallest one", {-20000.0L, 0.0L, 20000.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 0}, 40000.0L, 0, {-1.0L, 0.0L, 1.0L}, 8},
+  {{"the gradient in the place of the logits", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 0, 3, 2}, 0.4076059644443803044829199045450704514729L, 0, {0.09003057317038045799802210148449179786793L, 0.2447284710547976524729596183407627971993L, -0.3347590442251781104709817198252545950672L}, 8},
+  {{"no logits", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, MISSING, MISSING, 6, 3, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"no place for the gradient", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, MISSING, 3, 2}, 0.4076059644443803044829199045450704514729L, 1, {0.0L, 0.0L, 0.0L}, 8},
+  {{"a count of 0", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 0, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"a count of -1", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, -1, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"a class of -1", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, -1}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"a class behind the last one", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 3}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+};
+
+/**
+ * Call the loss for double and its derivative.
+ *
+ * @param const struct softmax_call *call
+ *   The call.
+ * @param struct softmax_answer *answer
+ *   What they gave.
+ */
+static void call_double_loss(const struct softmax_call *call, struct softmax_answer *answer) {
+  double room[SOFTMAX_ROOM_SIZE];
+  for (int i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+    room[i] = (double)call->room[i];
+  }
+  const double *logits = (call->logit_place == MISSING) ? NULL : &room[call->logit_place];
+  double *output = (call->output_place == MISSING) ? NULL : &room[call->output_place];
+  answer->loss = (long double)loss_softmax_cross_entropy(logits, call->count, call->target_class);
+  const double *gradient = loss_softmax_cross_entropy_derivative(logits, call->count, call->target_class, output);
+  answer->refusal = (gradient == NULL) ? 1 : 0;
+  if (gradient != NULL && gradient != output) {
+    answer->refusal = -1;
+  }
+  for (int i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+    answer->room[i] = (long double)room[i];
+  }
 }
 
 /**
- * Unit testing for the loss_softmax_cross_entropyf(logits, len, target) function.
+ * Call the loss for float and its derivative.
  *
- * @param const float *logits
- *   The pointer to a vector with the logits.
- * @param int len
- *   The vector length.
- * @param int target
- *   The index of the target class.
- * @param float expected
- *   The expected loss value.
- *
- * @return int
- *   The constant that represent the test exit status.
+ * @param const struct softmax_call *call
+ *   The call.
+ * @param struct softmax_answer *answer
+ *   What they gave.
  */
-static int unit_test_loss_softmax_cross_entropyf(const float *logits, int len, int target, float expected) {
-  float result = loss_softmax_cross_entropyf(logits, len, target);
-  char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "loss_softmax_cross_entropyf(len=%d, target=%d)", len, target);  // A name that is cut still names the function.
-  // The float results land within about 1 ulp of the expected value, which is
-  // more than 1e-7 at these magnitudes, so the tolerance is 1e-6.
-  float tolerance = 0.000001f;
-  return unit_test_valuef(name, result, expected, tolerance);
+static void call_float_loss(const struct softmax_call *call, struct softmax_answer *answer) {
+  float room[SOFTMAX_ROOM_SIZE];
+  for (int i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+    room[i] = (float)call->room[i];
+  }
+  const float *logits = (call->logit_place == MISSING) ? NULL : &room[call->logit_place];
+  float *output = (call->output_place == MISSING) ? NULL : &room[call->output_place];
+  answer->loss = (long double)loss_softmax_cross_entropyf(logits, call->count, call->target_class);
+  const float *gradient = loss_softmax_cross_entropy_derivativef(logits, call->count, call->target_class, output);
+  answer->refusal = (gradient == NULL) ? 1 : 0;
+  if (gradient != NULL && gradient != output) {
+    answer->refusal = -1;
+  }
+  for (int i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+    answer->room[i] = (long double)room[i];
+  }
 }
 
 /**
- * Unit testing for the loss_softmax_cross_entropyl(logits, len, target) function.
+ * Call the loss for long double and its derivative.
  *
- * @param const long double *logits
- *   The pointer to a vector with the logits.
- * @param int len
- *   The vector length.
- * @param int target
- *   The index of the target class.
- * @param long double expected
- *   The expected loss value.
- *
- * @return int
- *   The constant that represent the test exit status.
+ * @param const struct softmax_call *call
+ *   The call.
+ * @param struct softmax_answer *answer
+ *   What they gave.
  */
-static int unit_test_loss_softmax_cross_entropyl(const long double *logits, int len, int target, long double expected) {
-  long double result = loss_softmax_cross_entropyl(logits, len, target);
-  char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "loss_softmax_cross_entropyl(len=%d, target=%d)", len, target);  // A name that is cut still names the function.
-  // The tolerance matches the family's long double comparison tolerance.
-  long double tolerance = 0.0000000000001L;
-  return unit_test_valuel(name, result, expected, tolerance);
-}
-
-/**
- * Unit testing for the loss_softmax_cross_entropy_derivative(logits, len, target, output) function.
- *
- * The gradient the function writes into output is compared, element by element,
- * with the expected gradient.
- *
- * @param const double *logits
- *   The pointer to a vector with the logits.
- * @param int len
- *   The vector length.
- * @param int target
- *   The index of the target class.
- * @param double *output
- *   The pointer to a vector of at least len doubles, where the gradient is written.
- * @param const double *expected
- *   The pointer to a vector with the expected gradient values.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_isoftmax_cross_entropy_gradient(const double *logits, int len, int target, double *output, const double *expected) {
-  double *gradient = loss_softmax_cross_entropy_derivative(logits, len, target, output);
-  if (gradient == NULL) {
-    printf("loss_softmax_cross_entropy_derivative(len=%d, target=%d): Test Failed\n\n", len, target);
-    return EXIT_FAILURE;
+static void call_long_double_loss(const struct softmax_call *call, struct softmax_answer *answer) {
+  long double room[SOFTMAX_ROOM_SIZE];
+  for (int i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+    room[i] = call->room[i];
+  }
+  const long double *logits = (call->logit_place == MISSING) ? NULL : &room[call->logit_place];
+  long double *output = (call->output_place == MISSING) ? NULL : &room[call->output_place];
+  answer->loss = loss_softmax_cross_entropyl(logits, call->count, call->target_class);
+  const long double *gradient = loss_softmax_cross_entropy_derivativel(logits, call->count, call->target_class, output);
+  answer->refusal = (gradient == NULL) ? 1 : 0;
+  if (gradient != NULL && gradient != output) {
+    answer->refusal = -1;
+  }
+  for (int i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+    answer->room[i] = room[i];
   }
-  // The tolerance matches the family's double comparison tolerance.
-  double tolerance = 0.0000000000001;
-  int failures = 0;
-  for (int i = 0; i < len; i++) {
-    char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "loss_softmax_cross_entropy_derivative(len=%d, target=%d), element %d", len, target, i);  // A name that is cut still names the function.
-    failures += unit_test_value(name, gradient[i], expected[i], tolerance);
-  }
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
-}
-
-/**
- * Unit testing for the loss_softmax_cross_entropy_derivativef(logits, len, target, output) function.
- *
- * The gradient the function writes into output is compared, element by element,
- * with the expected gradient.
- *
- * @param const float *logits
- *   The pointer to a vector with the logits.
- * @param int len
- *   The vector length.
- * @param int target
- *   The index of the target class.
- * @param float *output
- *   The pointer to a vector of at least len floats, where the gradient is written.
- * @param const float *expected
- *   The pointer to a vector with the expected gradient values.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_isoftmax_cross_entropy_gradientf(const float *logits, int len, int target, float *output, const float *expected) {
-  float *gradient = loss_softmax_cross_entropy_derivativef(logits, len, target, output);
-  if (gradient == NULL) {
-    printf("loss_softmax_cross_entropy_derivativef(len=%d, target=%d): Test Failed\n\n", len, target);
-    return EXIT_FAILURE;
-  }
-  // The tolerance matches the float tolerance of the family's array tests.
-  float tolerance = 0.000001f;
-  int failures = 0;
-  for (int i = 0; i < len; i++) {
-    char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "loss_softmax_cross_entropy_derivativef(len=%d, target=%d), element %d", len, target, i);  // A name that is cut still names the function.
-    failures += unit_test_valuef(name, gradient[i], expected[i], tolerance);
-  }
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
-}
-
-/**
- * Unit testing for the loss_softmax_cross_entropy_derivativel(logits, len, target, output) function.
- *
- * The gradient the function writes into output is compared, element by element,
- * with the expected gradient.
- *
- * @param const long double *logits
- *   The pointer to a vector with the logits.
- * @param int len
- *   The vector length.
- * @param int target
- *   The index of the target class.
- * @param long double *output
- *   The pointer to a vector of at least len long doubles, where the gradient is written.
- * @param const long double *expected
- *   The pointer to a vector with the expected gradient values.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_isoftmax_cross_entropy_gradientl(const long double *logits, int len, int target, long double *output, const long double *expected) {
-  long double *gradient = loss_softmax_cross_entropy_derivativel(logits, len, target, output);
-  if (gradient == NULL) {
-    printf("loss_softmax_cross_entropy_derivativel(len=%d, target=%d): Test Failed\n\n", len, target);
-    return EXIT_FAILURE;
-  }
-  // The tolerance matches the family's long double comparison tolerance.
-  long double tolerance = 0.0000000000001L;
-  int failures = 0;
-  for (int i = 0; i < len; i++) {
-    char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "loss_softmax_cross_entropy_derivativel(len=%d, target=%d), element %d", len, target, i);  // A name that is cut still names the function.
-    failures += unit_test_valuel(name, gradient[i], expected[i], tolerance);
-  }
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
-}
-
-/**
- * Unit testing for the invalid arguments of the double softmax cross-entropy
- * functions: a length below 1 or a target outside the vector.
- *
- * The loss must give NAN, and the derivative must give NULL and leave the
- * output untouched, instead of reading or writing out of bounds.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_invalid_arguments_double(void) {
-  printf("loss_softmax_cross_entropy invalid arguments (double):\n");
-  double logits[] = {1.0, 2.0, 3.0};
-  // The sentinel marks the output elements the derivative must not write.
-  double sentinel = 99.0;
-  double output[] = {99.0, 99.0, 99.0};
-  int output_len = sizeof(output) / sizeof(double);
-  // The invalid (len, target) pairs: a length below 1, a target below 0, a
-  // target at the end of the vector.
-  int invalid_lens[] = {0, 3, 3};
-  int invalid_targets[] = {0, -1, 3};
-  int pairs_len = sizeof(invalid_lens) / sizeof(int);
-  for (int i = 0; i < pairs_len; i++) {
-    double loss = loss_softmax_cross_entropy(logits, invalid_lens[i], invalid_targets[i]);
-    int loss_is_nan = isnan(loss);
-    if (loss_is_nan == 0) {
-      printf("Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
-    double *gradient = loss_softmax_cross_entropy_derivative(logits, invalid_lens[i], invalid_targets[i], output);
-    if (gradient != NULL) {
-      printf("Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
-    for (int k = 0; k < output_len; k++) {
-      if (output[k] != sentinel) {
-        printf("Test Failed\n\n");
-        return EXIT_FAILURE;
-      }
-    }
-  }
-  printf("  All invalid argument cases: Test Passed\n\n");
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing for the invalid arguments of the float softmax cross-entropy
- * functions: a length below 1 or a target outside the vector.
- *
- * The loss must give NAN, and the derivative must give NULL and leave the
- * output untouched, instead of reading or writing out of bounds.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_invalid_arguments_float(void) {
-  printf("loss_softmax_cross_entropyf invalid arguments (float):\n");
-  float logits[] = {1.0f, 2.0f, 3.0f};
-  // The sentinel marks the output elements the derivative must not write.
-  float sentinel = 99.0f;
-  float output[] = {99.0f, 99.0f, 99.0f};
-  int output_len = sizeof(output) / sizeof(float);
-  // The invalid (len, target) pairs: a length below 1, a target below 0, a
-  // target at the end of the vector.
-  int invalid_lens[] = {0, 3, 3};
-  int invalid_targets[] = {0, -1, 3};
-  int pairs_len = sizeof(invalid_lens) / sizeof(int);
-  for (int i = 0; i < pairs_len; i++) {
-    float loss = loss_softmax_cross_entropyf(logits, invalid_lens[i], invalid_targets[i]);
-    int loss_is_nan = isnan(loss);
-    if (loss_is_nan == 0) {
-      printf("Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
-    float *gradient = loss_softmax_cross_entropy_derivativef(logits, invalid_lens[i], invalid_targets[i], output);
-    if (gradient != NULL) {
-      printf("Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
-    for (int k = 0; k < output_len; k++) {
-      if (output[k] != sentinel) {
-        printf("Test Failed\n\n");
-        return EXIT_FAILURE;
-      }
-    }
-  }
-  printf("  All invalid argument cases: Test Passed\n\n");
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing for the invalid arguments of the long double softmax
- * cross-entropy functions: a length below 1 or a target outside the vector.
- *
- * The loss must give NAN, and the derivative must give NULL and leave the
- * output untouched, instead of reading or writing out of bounds.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_invalid_arguments_long_double(void) {
-  printf("loss_softmax_cross_entropyl invalid arguments (long double):\n");
-  long double logits[] = {1.0L, 2.0L, 3.0L};
-  // The sentinel marks the output elements the derivative must not write.
-  long double sentinel = 99.0L;
-  long double output[] = {99.0L, 99.0L, 99.0L};
-  int output_len = sizeof(output) / sizeof(long double);
-  // The invalid (len, target) pairs: a length below 1, a target below 0, a
-  // target at the end of the vector.
-  int invalid_lens[] = {0, 3, 3};
-  int invalid_targets[] = {0, -1, 3};
-  int pairs_len = sizeof(invalid_lens) / sizeof(int);
-  for (int i = 0; i < pairs_len; i++) {
-    long double loss = loss_softmax_cross_entropyl(logits, invalid_lens[i], invalid_targets[i]);
-    int loss_is_nan = isnan(loss);
-    if (loss_is_nan == 0) {
-      printf("Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
-    long double *gradient = loss_softmax_cross_entropy_derivativel(logits, invalid_lens[i], invalid_targets[i], output);
-    if (gradient != NULL) {
-      printf("Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
-    for (int k = 0; k < output_len; k++) {
-      if (output[k] != sentinel) {
-        printf("Test Failed\n\n");
-        return EXIT_FAILURE;
-      }
-    }
-  }
-  printf("  All invalid argument cases: Test Passed\n\n");
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing for the NULL pointers of the softmax cross-entropy functions, in
- * double.
- *
- * The loss must give NAN for a NULL logits, and the derivative must give NULL
- * and write nothing for a NULL logits or a NULL output, instead of crashing.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_null_pointers_double(void) {
-  printf("loss_softmax_cross_entropy NULL pointers (double):\n");
-  double logits[] = {1.0, 2.0, 3.0};
-  // The sentinel marks the output elements the derivative must not write.
-  double sentinel = 99.0;
-  double output[] = {99.0, 99.0, 99.0};
-  int output_len = sizeof(output) / sizeof(double);
-  // The loss with a NULL logits must give NAN.
-  double loss_at_null_logits = loss_softmax_cross_entropy(NULL, 3, 0);
-  int loss_is_nan = isnan(loss_at_null_logits);
-  if (loss_is_nan == 0) {
-    printf("  loss_softmax_cross_entropy(NULL, 3, 0): Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  // The derivative with a NULL logits must give NULL and write nothing.
-  double *gradient_at_null_logits = loss_softmax_cross_entropy_derivative(NULL, 3, 0, output);
-  if (gradient_at_null_logits != NULL) {
-    printf("  loss_softmax_cross_entropy_derivative(NULL, 3, 0, output): Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  // The derivative with a NULL output must give NULL.
-  double *gradient_at_null_output = loss_softmax_cross_entropy_derivative(logits, 3, 0, NULL);
-  if (gradient_at_null_output != NULL) {
-    printf("  loss_softmax_cross_entropy_derivative(logits, 3, 0, NULL): Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  // The refused calls must leave the output untouched.
-  for (int k = 0; k < output_len; k++) {
-    if (output[k] != sentinel) {
-      printf("  output untouched after the refused calls: Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
-  }
-  printf("  All NULL pointer cases: Test Passed\n\n");
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing for the NULL pointers of the softmax cross-entropy functions, in
- * float.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_null_pointers_float(void) {
-  printf("loss_softmax_cross_entropyf NULL pointers (float):\n");
-  float logits[] = {1.0f, 2.0f, 3.0f};
-  // The sentinel marks the output elements the derivative must not write.
-  float sentinel = 99.0f;
-  float output[] = {99.0f, 99.0f, 99.0f};
-  int output_len = sizeof(output) / sizeof(float);
-  // The loss with a NULL logits must give NAN.
-  float loss_at_null_logits = loss_softmax_cross_entropyf(NULL, 3, 0);
-  int loss_is_nan = isnan(loss_at_null_logits);
-  if (loss_is_nan == 0) {
-    printf("  loss_softmax_cross_entropyf(NULL, 3, 0): Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  // The derivative with a NULL logits must give NULL and write nothing.
-  float *gradient_at_null_logits = loss_softmax_cross_entropy_derivativef(NULL, 3, 0, output);
-  if (gradient_at_null_logits != NULL) {
-    printf("  loss_softmax_cross_entropy_derivativef(NULL, 3, 0, output): Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  // The derivative with a NULL output must give NULL.
-  float *gradient_at_null_output = loss_softmax_cross_entropy_derivativef(logits, 3, 0, NULL);
-  if (gradient_at_null_output != NULL) {
-    printf("  loss_softmax_cross_entropy_derivativef(logits, 3, 0, NULL): Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  // The refused calls must leave the output untouched.
-  for (int k = 0; k < output_len; k++) {
-    if (output[k] != sentinel) {
-      printf("  output untouched after the refused calls: Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
-  }
-  printf("  All NULL pointer cases: Test Passed\n\n");
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing for the NULL pointers of the softmax cross-entropy functions, in
- * long double.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_null_pointers_long_double(void) {
-  printf("loss_softmax_cross_entropyl NULL pointers (long double):\n");
-  long double logits[] = {1.0L, 2.0L, 3.0L};
-  // The sentinel marks the output elements the derivative must not write.
-  long double sentinel = 99.0L;
-  long double output[] = {99.0L, 99.0L, 99.0L};
-  int output_len = sizeof(output) / sizeof(long double);
-  // The loss with a NULL logits must give NAN.
-  long double loss_at_null_logits = loss_softmax_cross_entropyl(NULL, 3, 0);
-  int loss_is_nan = isnan(loss_at_null_logits);
-  if (loss_is_nan == 0) {
-    printf("  loss_softmax_cross_entropyl(NULL, 3, 0): Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  // The derivative with a NULL logits must give NULL and write nothing.
-  long double *gradient_at_null_logits = loss_softmax_cross_entropy_derivativel(NULL, 3, 0, output);
-  if (gradient_at_null_logits != NULL) {
-    printf("  loss_softmax_cross_entropy_derivativel(NULL, 3, 0, output): Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  // The derivative with a NULL output must give NULL.
-  long double *gradient_at_null_output = loss_softmax_cross_entropy_derivativel(logits, 3, 0, NULL);
-  if (gradient_at_null_output != NULL) {
-    printf("  loss_softmax_cross_entropy_derivativel(logits, 3, 0, NULL): Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  // The refused calls must leave the output untouched.
-  for (int k = 0; k < output_len; k++) {
-    if (output[k] != sentinel) {
-      printf("  output untouched after the refused calls: Test Failed\n\n");
-      return EXIT_FAILURE;
-    }
-  }
-  printf("  All NULL pointer cases: Test Passed\n\n");
-  return EXIT_SUCCESS;
-}
-
-/**
- * Check the softmax cross-entropy derivative against central finite differences
- * of the loss, in double.
- *
- * Every component of the gradient must equal the slope of the loss along that
- * logit, measured by the loss with the logit moved one step up and down. The
- * check runs at the logits {1, 2, 3} with target 2.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_finite_difference_double(void) {
-  double logits[] = {1.0, 2.0, 3.0};
-  int len = sizeof(logits) / sizeof(double);
-  int target = 2;
-  // The step is small enough that the truncation error stays far below the
-  // tolerance, and large enough that the round-off error stays far below it too.
-  double step = 0.00001;
-  double perturbed_logits[] = {1.0, 2.0, 3.0};
-  double analytic_gradient_buffer[] = {0.0, 0.0, 0.0};
-  double *analytic_gradient = loss_softmax_cross_entropy_derivative(logits, len, target, analytic_gradient_buffer);
-  if (analytic_gradient == NULL) {
-    printf("loss_softmax_cross_entropy_derivative finite difference: Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  // The tolerance leaves a wide margin over the measured finite-difference error.
-  double tolerance = 0.000001;
-  int failures = 0;
-  for (int i = 0; i < len; i++) {
-    // Reset the perturbed vector, then move logits[i] one step up.
-    for (int k = 0; k < len; k++) {
-      perturbed_logits[k] = logits[k];
-    }
-    perturbed_logits[i] += step;
-    double loss_at_plus_step = loss_softmax_cross_entropy(perturbed_logits, len, target);
-    // Move logits[i] down to one step below its original value.
-    perturbed_logits[i] -= 2 * step;
-    double loss_at_minus_step = loss_softmax_cross_entropy(perturbed_logits, len, target);
-    double loss_difference = loss_at_plus_step - loss_at_minus_step;
-    double step_width = 2 * step;
-    double difference_quotient = loss_difference / step_width;
-    char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "loss_softmax_cross_entropy_derivative finite difference, element %d", i);  // A name that is cut still names the function.
-    failures += unit_test_value(name, difference_quotient, analytic_gradient[i], tolerance);
-  }
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
-}
-
-/**
- * Check the softmax cross-entropy derivative against central finite differences
- * of the loss, in float.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_finite_difference_float(void) {
-  float logits[] = {1.0f, 2.0f, 3.0f};
-  int len = sizeof(logits) / sizeof(float);
-  int target = 2;
-  // The step is wide for float: the round-off error of the difference grows as
-  // the step shrinks, and 0.01 keeps both error terms far below the tolerance.
-  float step = 0.01f;
-  float perturbed_logits[] = {1.0f, 2.0f, 3.0f};
-  float analytic_gradient_buffer[] = {0.0f, 0.0f, 0.0f};
-  float *analytic_gradient = loss_softmax_cross_entropy_derivativef(logits, len, target, analytic_gradient_buffer);
-  if (analytic_gradient == NULL) {
-    printf("loss_softmax_cross_entropy_derivativef finite difference: Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  float tolerance = 0.001f;
-  int failures = 0;
-  for (int i = 0; i < len; i++) {
-    // Reset the perturbed vector, then move logits[i] one step up.
-    for (int k = 0; k < len; k++) {
-      perturbed_logits[k] = logits[k];
-    }
-    perturbed_logits[i] += step;
-    float loss_at_plus_step = loss_softmax_cross_entropyf(perturbed_logits, len, target);
-    // Move logits[i] down to one step below its original value.
-    perturbed_logits[i] -= 2 * step;
-    float loss_at_minus_step = loss_softmax_cross_entropyf(perturbed_logits, len, target);
-    float loss_difference = loss_at_plus_step - loss_at_minus_step;
-    float step_width = 2 * step;
-    float difference_quotient = loss_difference / step_width;
-    char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "loss_softmax_cross_entropy_derivativef finite difference, element %d", i);  // A name that is cut still names the function.
-    failures += unit_test_valuef(name, difference_quotient, analytic_gradient[i], tolerance);
-  }
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
-}
-
-/**
- * Check the softmax cross-entropy derivative against central finite differences
- * of the loss, in long double.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_finite_difference_long_double(void) {
-  long double logits[] = {1.0L, 2.0L, 3.0L};
-  int len = sizeof(logits) / sizeof(long double);
-  int target = 2;
-  long double step = 0.000001L;
-  long double perturbed_logits[] = {1.0L, 2.0L, 3.0L};
-  long double analytic_gradient_buffer[] = {0.0L, 0.0L, 0.0L};
-  long double *analytic_gradient = loss_softmax_cross_entropy_derivativel(logits, len, target, analytic_gradient_buffer);
-  if (analytic_gradient == NULL) {
-    printf("loss_softmax_cross_entropy_derivativel finite difference: Test Failed\n\n");
-    return EXIT_FAILURE;
-  }
-  long double tolerance = 0.00000001L;
-  int failures = 0;
-  for (int i = 0; i < len; i++) {
-    // Reset the perturbed vector, then move logits[i] one step up.
-    for (int k = 0; k < len; k++) {
-      perturbed_logits[k] = logits[k];
-    }
-    perturbed_logits[i] += step;
-    long double loss_at_plus_step = loss_softmax_cross_entropyl(perturbed_logits, len, target);
-    // Move logits[i] down to one step below its original value.
-    perturbed_logits[i] -= 2 * step;
-    long double loss_at_minus_step = loss_softmax_cross_entropyl(perturbed_logits, len, target);
-    long double loss_difference = loss_at_plus_step - loss_at_minus_step;
-    long double step_width = 2 * step;
-    long double difference_quotient = loss_difference / step_width;
-    char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "loss_softmax_cross_entropy_derivativel finite difference, element %d", i);  // A name that is cut still names the function.
-    failures += unit_test_valuel(name, difference_quotient, analytic_gradient[i], tolerance);
-  }
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
-}
-
-/**
- * Unit testing for the known-answer softmax cross-entropy loss cases, in double.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_loss_cases_double(void) {
-  // The known answers are the closed forms named in the row comments.
-  double logits_a[] = {1.0, 2.0, 3.0};
-  double logits_b[] = {2.0, 1.0, 0.1};
-  double logits_c[] = {5.0, 5.0, 5.0};
-  double logits_d[] = {800.0, 800.0, 801.0};
-  double logits_e[] = {1000.0, 1000.0, 1000.0};
-  double logits_f[] = {-1000.0, -1000.0, -1000.0};
-  double logits_g[] = {0.0};
-  double logits_h[] = {1000.0, -1000.0};
-  // Loss of {1, 2, 3} at target 2: ln(e + e^2 + e^3) - 3.
-  if (unit_test_loss_softmax_cross_entropy(logits_a, 3, 2, 0.407605964444380304) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {2, 1, 0.1} at target 0: ln(e^2 + e + e^0.1) - 2.
-  if (unit_test_loss_softmax_cross_entropy(logits_b, 3, 0, 0.417030016277833483) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {5, 5, 5} at target 1: ln 3.
-  if (unit_test_loss_softmax_cross_entropy(logits_c, 3, 1, 1.09861228866810969) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {800, 800, 801} at target 2: ln(2e^-1 + 1); a naive sum overflows.
-  if (unit_test_loss_softmax_cross_entropy(logits_d, 3, 2, 0.551444713932051089) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {1000, 1000, 1000} at target 0: ln 3; a naive sum overflows.
-  if (unit_test_loss_softmax_cross_entropy(logits_e, 3, 0, 1.09861228866810969) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {-1000, -1000, -1000} at target 1: ln 3.
-  if (unit_test_loss_softmax_cross_entropy(logits_f, 3, 1, 1.09861228866810969) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of the one-element vector {0} at target 0: 0.
-  if (unit_test_loss_softmax_cross_entropy(logits_g, 1, 0, 0.0) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {1000, -1000} at target 1: 2000; -log(softmax(logits)[target])
-  // would underflow to infinity here.
-  if (unit_test_loss_softmax_cross_entropy(logits_h, 2, 1, 2000.0) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing for the known-answer softmax cross-entropy loss cases, in float.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_loss_cases_float(void) {
-  // The known answers are the closed forms named in the row comments, rounded
-  // to float.
-  float logits_a[] = {1.0f, 2.0f, 3.0f};
-  float logits_b[] = {2.0f, 1.0f, 0.1f};
-  float logits_c[] = {5.0f, 5.0f, 5.0f};
-  float logits_d[] = {800.0f, 800.0f, 801.0f};
-  float logits_e[] = {1000.0f, 1000.0f, 1000.0f};
-  float logits_f[] = {-1000.0f, -1000.0f, -1000.0f};
-  float logits_g[] = {0.0f};
-  float logits_h[] = {1000.0f, -1000.0f};
-  // Loss of {1, 2, 3} at target 2: ln(e + e^2 + e^3) - 3.
-  if (unit_test_loss_softmax_cross_entropyf(logits_a, 3, 2, 0.407605964f) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {2, 1, 0.1} at target 0: ln(e^2 + e + e^0.1) - 2.
-  if (unit_test_loss_softmax_cross_entropyf(logits_b, 3, 0, 0.417030016f) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {5, 5, 5} at target 1: ln 3.
-  if (unit_test_loss_softmax_cross_entropyf(logits_c, 3, 1, 1.098612289f) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {800, 800, 801} at target 2: ln(2e^-1 + 1); a naive sum overflows.
-  if (unit_test_loss_softmax_cross_entropyf(logits_d, 3, 2, 0.551444714f) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {1000, 1000, 1000} at target 0: ln 3; a naive sum overflows.
-  if (unit_test_loss_softmax_cross_entropyf(logits_e, 3, 0, 1.098612289f) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {-1000, -1000, -1000} at target 1: ln 3.
-  if (unit_test_loss_softmax_cross_entropyf(logits_f, 3, 1, 1.098612289f) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of the one-element vector {0} at target 0: 0.
-  if (unit_test_loss_softmax_cross_entropyf(logits_g, 1, 0, 0.0f) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {1000, -1000} at target 1: 2000; -log(softmax(logits)[target])
-  // would underflow to infinity here.
-  if (unit_test_loss_softmax_cross_entropyf(logits_h, 2, 1, 2000.0f) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing for the known-answer softmax cross-entropy loss cases, in long
- * double.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_loss_cases_long_double(void) {
-  // The known answers are the closed forms named in the row comments.
-  long double logits_a[] = {1.0L, 2.0L, 3.0L};
-  long double logits_b[] = {2.0L, 1.0L, 0.1L};
-  long double logits_c[] = {5.0L, 5.0L, 5.0L};
-  long double logits_d[] = {800.0L, 800.0L, 801.0L};
-  long double logits_e[] = {1000.0L, 1000.0L, 1000.0L};
-  long double logits_f[] = {-1000.0L, -1000.0L, -1000.0L};
-  long double logits_g[] = {0.0L};
-  long double logits_h[] = {1000.0L, -1000.0L};
-  // Loss of {1, 2, 3} at target 2: ln(e + e^2 + e^3) - 3.
-  if (unit_test_loss_softmax_cross_entropyl(logits_a, 3, 2, 0.4076059644443803044829L) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {2, 1, 0.1} at target 0: ln(e^2 + e + e^0.1) - 2.
-  if (unit_test_loss_softmax_cross_entropyl(logits_b, 3, 0, 0.4170300162778334826078L) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {5, 5, 5} at target 1: ln 3.
-  if (unit_test_loss_softmax_cross_entropyl(logits_c, 3, 1, 1.098612288668109691395L) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {800, 800, 801} at target 2: ln(2e^-1 + 1); a naive sum overflows.
-  if (unit_test_loss_softmax_cross_entropyl(logits_d, 3, 2, 0.5514447139320510890555L) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {1000, 1000, 1000} at target 0: ln 3; a naive sum overflows.
-  if (unit_test_loss_softmax_cross_entropyl(logits_e, 3, 0, 1.098612288668109691395L) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {-1000, -1000, -1000} at target 1: ln 3.
-  if (unit_test_loss_softmax_cross_entropyl(logits_f, 3, 1, 1.098612288668109691395L) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of the one-element vector {0} at target 0: 0.
-  if (unit_test_loss_softmax_cross_entropyl(logits_g, 1, 0, 0.0L) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Loss of {1000, -1000} at target 1: 2000; -log(softmax(logits)[target])
-  // would underflow to infinity here.
-  if (unit_test_loss_softmax_cross_entropyl(logits_h, 2, 1, 2000.0L) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing for the known-answer softmax cross-entropy gradient cases, in
- * double.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_gradient_cases_double(void) {
-  // The known answers are the closed forms named in the row comments.
-  double logits_a[] = {1.0, 2.0, 3.0};
-  double logits_d[] = {800.0, 800.0, 801.0};
-  double logits_e[] = {1000.0, 1000.0, 1000.0};
-  double logits_g[] = {0.0};
-  double expected_a[] = {0.090030573170380458, 0.244728471054797652, -0.334759044225178110};
-  double expected_d[] = {0.211941557617085445, 0.211941557617085445, -0.423883115234170890};
-  double expected_e[] = {-0.666666666666666667, 0.333333333333333333, 0.333333333333333333};
-  double expected_g[] = {0.0};
-  double output_a[] = {0.0, 0.0, 0.0};
-  double output_d[] = {0.0, 0.0, 0.0};
-  double output_e[] = {0.0, 0.0, 0.0};
-  double output_g[] = {0.0};
-  // Gradient of {1, 2, 3} at target 2: softmax minus the one-hot target.
-  if (unit_test_isoftmax_cross_entropy_gradient(logits_a, 3, 2, output_a, expected_a) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Gradient of {800, 800, 801} at target 2; a naive sum overflows.
-  if (unit_test_isoftmax_cross_entropy_gradient(logits_d, 3, 2, output_d, expected_d) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Gradient of {1000, 1000, 1000} at target 0; a naive sum overflows.
-  if (unit_test_isoftmax_cross_entropy_gradient(logits_e, 3, 0, output_e, expected_e) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Gradient of the one-element vector {0} at target 0: 0.
-  if (unit_test_isoftmax_cross_entropy_gradient(logits_g, 1, 0, output_g, expected_g) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing for the known-answer softmax cross-entropy gradient cases, in
- * float.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_gradient_cases_float(void) {
-  // The known answers are the closed forms named in the row comments, rounded
-  // to float.
-  float logits_a[] = {1.0f, 2.0f, 3.0f};
-  float logits_d[] = {800.0f, 800.0f, 801.0f};
-  float logits_e[] = {1000.0f, 1000.0f, 1000.0f};
-  float logits_g[] = {0.0f};
-  float expected_a[] = {0.0900305732f, 0.2447284711f, -0.3347590442f};
-  float expected_d[] = {0.2119415576f, 0.2119415576f, -0.4238831152f};
-  float expected_e[] = {-0.666666667f, 0.333333333f, 0.333333333f};
-  float expected_g[] = {0.0f};
-  float output_a[] = {0.0f, 0.0f, 0.0f};
-  float output_d[] = {0.0f, 0.0f, 0.0f};
-  float output_e[] = {0.0f, 0.0f, 0.0f};
-  float output_g[] = {0.0f};
-  // Gradient of {1, 2, 3} at target 2: softmax minus the one-hot target.
-  if (unit_test_isoftmax_cross_entropy_gradientf(logits_a, 3, 2, output_a, expected_a) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Gradient of {800, 800, 801} at target 2; a naive sum overflows.
-  if (unit_test_isoftmax_cross_entropy_gradientf(logits_d, 3, 2, output_d, expected_d) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Gradient of {1000, 1000, 1000} at target 0; a naive sum overflows.
-  if (unit_test_isoftmax_cross_entropy_gradientf(logits_e, 3, 0, output_e, expected_e) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Gradient of the one-element vector {0} at target 0: 0.
-  if (unit_test_isoftmax_cross_entropy_gradientf(logits_g, 1, 0, output_g, expected_g) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing for the known-answer softmax cross-entropy gradient cases, in
- * long double.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_gradient_cases_long_double(void) {
-  // The known answers are the closed forms named in the row comments.
-  long double logits_a[] = {1.0L, 2.0L, 3.0L};
-  long double logits_d[] = {800.0L, 800.0L, 801.0L};
-  long double logits_e[] = {1000.0L, 1000.0L, 1000.0L};
-  long double logits_g[] = {0.0L};
-  long double expected_a[] = {0.09003057317038045799802L, 0.2447284710547976524730L, -0.3347590442251781104710L};
-  long double expected_d[] = {0.2119415576170854450708L, 0.2119415576170854450708L, -0.4238831152341708901417L};
-  long double expected_e[] = {-0.6666666666666666666667L, 0.3333333333333333333333L, 0.3333333333333333333333L};
-  long double expected_g[] = {0.0L};
-  long double output_a[] = {0.0L, 0.0L, 0.0L};
-  long double output_d[] = {0.0L, 0.0L, 0.0L};
-  long double output_e[] = {0.0L, 0.0L, 0.0L};
-  long double output_g[] = {0.0L};
-  // Gradient of {1, 2, 3} at target 2: softmax minus the one-hot target.
-  if (unit_test_isoftmax_cross_entropy_gradientl(logits_a, 3, 2, output_a, expected_a) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Gradient of {800, 800, 801} at target 2; a naive sum overflows.
-  if (unit_test_isoftmax_cross_entropy_gradientl(logits_d, 3, 2, output_d, expected_d) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Gradient of {1000, 1000, 1000} at target 0; a naive sum overflows.
-  if (unit_test_isoftmax_cross_entropy_gradientl(logits_e, 3, 0, output_e, expected_e) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Gradient of the one-element vector {0} at target 0: 0.
-  if (unit_test_isoftmax_cross_entropy_gradientl(logits_g, 1, 0, output_g, expected_g) == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
-}
-
-/**
- * Unit testing for the invalid arguments of the softmax cross-entropy
- * functions, in the three precisions: a length below 1, a target outside the
- * vector, and the NULL pointers.
- *
- * @return int
- *   The constant that represent the test exit status.
- */
-static int unit_test_softmax_cross_entropy_invalid_arguments_cases(void) {
-  if (unit_test_softmax_cross_entropy_invalid_arguments_double() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_invalid_arguments_float() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_invalid_arguments_long_double() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_null_pointers_double() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_null_pointers_float() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_null_pointers_long_double() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
 }
 
 /** {@inheritdoc} */
 int run_softmax_cross_entropy_unit_tests(void) {
-  printf("Testing the Softmax Cross-Entropy functions:\n");
-  printf("---------------------------------------------\n");
-  if (unit_test_softmax_cross_entropy_loss_cases_double() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
+  double long_epsilon = long_double_epsilon();
+  // Where a long double keeps no more digits than a double, it has no larger numbers either.
+  long double long_largest = (long_epsilon == DBL_EPSILON) ? (long double)DBL_MAX : LDBL_MAX;
+  const struct softmax_loss losses[] = {
+    {"loss_softmax_cross_entropy()", "loss_softmax_cross_entropy_derivative()", call_double_loss, DBL_EPSILON, 1e-5, DBL_MAX},
+    {"loss_softmax_cross_entropyf()", "loss_softmax_cross_entropy_derivativef()", call_float_loss, (double)FLT_EPSILON, 1e-2, (long double)FLT_MAX},
+    {"loss_softmax_cross_entropyl()", "loss_softmax_cross_entropy_derivativel()", call_long_double_loss, long_epsilon, 1e-6, long_largest},
+  };
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(losses) / sizeof(losses[0]); i++) {
+    for (size_t k = 0; k < sizeof(cases) / sizeof(cases[0]); k++) {
+      failure_count += check_softmax_case(&losses[i], &cases[k]);
+    }
+    failure_count += check_softmax_slopes(&losses[i], &cases[0].call);
+    failure_count += check_largest_logits(&losses[i]);
   }
-  if (unit_test_softmax_cross_entropy_loss_cases_float() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_loss_cases_long_double() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  printf("---------------------------------------------\n");
-  if (unit_test_softmax_cross_entropy_gradient_cases_double() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_gradient_cases_float() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_gradient_cases_long_double() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  printf("---------------------------------------------\n");
-  if (unit_test_softmax_cross_entropy_invalid_arguments_cases() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  printf("---------------------------------------------\n");
-  if (unit_test_softmax_cross_entropy_finite_difference_double() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_finite_difference_float() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  if (unit_test_softmax_cross_entropy_finite_difference_long_double() == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  // Tests Passed!.
-  return EXIT_SUCCESS;
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

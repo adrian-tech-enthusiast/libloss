@@ -119,6 +119,33 @@ precision comes last: `loss_quadratic_derivativef()`. The two for softmax write 
 The prediction comes first in each function, and the right answer second. The functions whose names
 begin with `loss_internal_` are steps of others, and can change in each version.
 
+## How it is built
+
+The library is one header, so a program installs it by copying one file. It has four parts, in this
+order, and in each one the loss comes first and its derivative behind it:
+
+| Part | Its functions | What it takes from libactivation |
+|---|---|---|
+| quadratic loss | `loss_quadratic()` | nothing |
+| binary cross-entropy | `loss_binary_cross_entropy()` | the sigmoid, for the derivative |
+| softmax cross-entropy against one class | `loss_softmax_cross_entropy()` | softmax, for the derivative |
+| softmax cross-entropy against a probability for each class | `loss_softmax_cross_entropy_distribution()` | softmax, for the derivative |
+
+The last part also calls two steps of the one before it: `loss_internal_largest_logit()` and
+`loss_internal_log_exponential_sum()`.
+
+This is the way of `loss_softmax_cross_entropy()`:
+
+1. It refuses missing logits, a count below 1, and a class that isn't there.
+2. It finds the largest logit.
+3. It adds up the exponential of each logit less the largest one. So no exponential is above 1,
+   however large the logits are.
+4. The loss is the logarithm of this sum, and how far the logit of the target lies below the largest
+   one.
+
+Each function stands there three times, once for each precision. So a change in one of them belongs
+into the two others too.
+
 ## From version 1 to version 2
 
 Every function begins with the name of the library now, and the prediction comes first. **In the
