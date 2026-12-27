@@ -1,11 +1,15 @@
+/**
+ * @file binary_cross_entropy_unit_tests.h
+ * @brief The tests of the binary cross-entropy.
+ */
 #ifndef BINARY_CROSS_ENTROPY_UNIT_TESTS_H
 #define BINARY_CROSS_ENTROPY_UNIT_TESTS_H
 
 /**
- * Run unit tests for the different binary cross-entropy functions.
+ * Test the binary cross-entropy and its derivative.
  *
  * @return int
- *   The constant that represent the exit status.
+ *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
  */
 int run_binary_cross_entropy_unit_tests(void);
 

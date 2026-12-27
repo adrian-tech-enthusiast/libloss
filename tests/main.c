@@ -1,32 +1,31 @@
-#include <stdlib.h>
-#include "quadratic_loss_unit_tests.h"
+/**
+ * @file main.c
+ * @brief Run all unit tests of libloss.
+ */
+
+#include <stddef.h>
+#include <test.h>
 #include "binary_cross_entropy_unit_tests.h"
-#include "softmax_cross_entropy_unit_tests.h"
+#include "quadratic_unit_tests.h"
 #include "softmax_cross_entropy_distribution_unit_tests.h"
+#include "softmax_cross_entropy_unit_tests.h"
 
 /**
- * Main Unit Testing controller function.
+ * The groups of tests, in the order in which they run.
+ */
+static const struct unit_test_group groups[] = {
+  {"the quadratic loss", run_quadratic_unit_tests},
+  {"the binary cross-entropy", run_binary_cross_entropy_unit_tests},
+  {"the softmax cross-entropy against one class", run_softmax_cross_entropy_unit_tests},
+  {"the softmax cross-entropy against a probability for each class", run_softmax_cross_entropy_distribution_unit_tests},
+};
+
+/**
+ * Run every group.
  *
  * @return int
- *   The constant that represent the exit status.
+ *   EXIT_SUCCESS when all of them pass; otherwise EXIT_FAILURE.
  */
 int main(void) {
-  if (run_quadratic_loss_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  if (run_binary_cross_entropy_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  if (run_softmax_cross_entropy_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  if (run_softmax_cross_entropy_distribution_unit_tests() == EXIT_FAILURE) {
-    // Unit tests failed.
-    return EXIT_FAILURE;
-  }
-  // Unit tests succeeded.
-  return EXIT_SUCCESS;
+  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), NULL, NULL);
 }

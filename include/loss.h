@@ -416,7 +416,7 @@ static inline double loss_softmax_cross_entropy(const double *logits, int count,
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
  *   class outside the vector; nothing is written then.
  */
-static inline double *loss_softmax_cross_entropy_derivative(const double *logits, int count, int target_class, double *output) {
+static inline double* loss_softmax_cross_entropy_derivative(const double *logits, int count, int target_class, double *output) {
   if (logits == NULL || output == NULL) {
     return NULL;
   }
@@ -516,7 +516,7 @@ static inline float loss_softmax_cross_entropyf(const float *logits, int count, 
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
  *   class outside the vector; nothing is written then.
  */
-static inline float *loss_softmax_cross_entropy_derivativef(const float *logits, int count, int target_class, float *output) {
+static inline float* loss_softmax_cross_entropy_derivativef(const float *logits, int count, int target_class, float *output) {
   if (logits == NULL || output == NULL) {
     return NULL;
   }
@@ -616,7 +616,7 @@ static inline long double loss_softmax_cross_entropyl(const long double *logits,
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
  *   class outside the vector; nothing is written then.
  */
-static inline long double *loss_softmax_cross_entropy_derivativel(const long double *logits, int count, int target_class, long double *output) {
+static inline long double* loss_softmax_cross_entropy_derivativel(const long double *logits, int count, int target_class, long double *output) {
   if (logits == NULL || output == NULL) {
     return NULL;
   }
@@ -735,7 +735,7 @@ static inline double loss_softmax_cross_entropy_distribution(const double *logit
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
  *   target outside the range [0, 1], NaN included; nothing is written then.
  */
-static inline double *loss_softmax_cross_entropy_distribution_derivative(const double *logits, const double *targets, int count, double *output) {
+static inline double* loss_softmax_cross_entropy_distribution_derivative(const double *logits, const double *targets, int count, double *output) {
   if (logits == NULL || targets == NULL || output == NULL) {
     return NULL;
   }
@@ -830,7 +830,7 @@ static inline float loss_softmax_cross_entropy_distributionf(const float *logits
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
  *   target outside the range [0, 1], NaN included; nothing is written then.
  */
-static inline float *loss_softmax_cross_entropy_distribution_derivativef(const float *logits, const float *targets, int count, float *output) {
+static inline float* loss_softmax_cross_entropy_distribution_derivativef(const float *logits, const float *targets, int count, float *output) {
   if (logits == NULL || targets == NULL || output == NULL) {
     return NULL;
   }
@@ -925,7 +925,7 @@ static inline long double loss_softmax_cross_entropy_distributionl(const long do
  *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
  *   target outside the range [0, 1], NaN included; nothing is written then.
  */
-static inline long double *loss_softmax_cross_entropy_distribution_derivativel(const long double *logits, const long double *targets, int count, long double *output) {
+static inline long double* loss_softmax_cross_entropy_distribution_derivativel(const long double *logits, const long double *targets, int count, long double *output) {
   if (logits == NULL || targets == NULL || output == NULL) {
     return NULL;
   }
