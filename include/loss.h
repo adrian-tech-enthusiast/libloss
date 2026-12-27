@@ -2,6 +2,18 @@
  * @file loss.h
  * @brief The loss functions of neural networks, and their derivatives.
  *
+ * There are four of them, and each one is a part of this header: the quadratic loss, the
+ * binary cross-entropy, the softmax cross-entropy against one class, and the same against a
+ * probability for each class. Behind each loss stands its derivative, which the training of a
+ * network needs. Both cross-entropies are computed from the logits, which are the scores before
+ * the sigmoid or the softmax: a probability that is rounded to 0 or 1 has lost the digits of the
+ * loss.
+ *
+ * - The prediction comes first, and the right answer second. Both can be numbers of one type,
+ *   and the compiler can't notice when they are swapped.
+ * - A function with internal in its name is a step of another one, and can change in each
+ *   version. Every other function is for callers.
+ *
  * Each function comes for double, for float with the suffix f, and for long double with the
  * suffix l. All of them are static inline: they are small and called often, so the compiler
  * can place their code where they are called.
@@ -33,13 +45,13 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libloss needs the usu
  *
  * The quadratic loss function, often referred to as "squared error loss", measures
  * how far off predictions are from the actual values. It calculates the quadratic
- * loss between the true value 'y' and the prediction 'y_hat'.
+ * loss between the prediction and the target, which is the right answer.
  *
  * 1. Definition:
- *    iquadratic_loss(y, y_hat) = (1/2) * (y - y_hat)^2
+ *    loss_quadratic(prediction, target) = (1/2) * (target - prediction)^2
  *
- * 2. The derivative of the quadratic loss function with respect to the predicted value y_hat is:
- *    iquadratic_loss'(y, y_hat) = y_hat - y
+ * 2. The derivative of the quadratic loss function with respect to the prediction is:
+ *    loss_quadratic_derivative(prediction, target) = prediction - target
  *
  * @see https://www.deeplearningbook.org/contents/ml.html
  *   Deep Learning, section 5.1.4: the mean squared error, equation 5.4. This is one
@@ -49,111 +61,111 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libloss needs the usu
 /**
  * Calculate the quadratic loss of one prediction, as a double.
  *
- * @param double y
- *   The expected double value.
- * @param double y_hat
- *   The predicted double value.
+ * @param double prediction
+ *   The prediction.
+ * @param double target
+ *   The right answer.
  *
  * @return double
  *   The quadratic loss.
  */
-static inline double iquadratic_loss(double y, double y_hat) {
-  double difference = y - y_hat;
+static inline double loss_quadratic(double prediction, double target) {
+  double difference = target - prediction;
   return 0.5 * difference * difference;
 }
 
 /**
  * Calculate the derivative of the quadratic loss with respect to the prediction, as a double.
  *
- * @param double y
- *   The expected double value.
- * @param double y_hat
- *   The predicted double value.
+ * @param double prediction
+ *   The prediction.
+ * @param double target
+ *   The right answer.
  *
  * @return double
  *   The derivative.
  */
-static inline double iquadratic_loss_derivative(double y, double y_hat) {
-  return y_hat - y;
+static inline double loss_quadratic_derivative(double prediction, double target) {
+  return prediction - target;
 }
 
 /**
  * Calculate the quadratic loss of one prediction, as a float.
  *
- * @param float y
- *   The expected float value.
- * @param float y_hat
- *   The predicted float value.
+ * @param float prediction
+ *   The prediction.
+ * @param float target
+ *   The right answer.
  *
  * @return float
  *   The quadratic loss.
  */
-static inline float iquadratic_lossf(float y, float y_hat) {
-  float difference = y - y_hat;
+static inline float loss_quadraticf(float prediction, float target) {
+  float difference = target - prediction;
   return 0.5f * difference * difference;
 }
 
 /**
  * Calculate the derivative of the quadratic loss with respect to the prediction, as a float.
  *
- * @param float y
- *   The expected float value.
- * @param float y_hat
- *   The predicted float value.
+ * @param float prediction
+ *   The prediction.
+ * @param float target
+ *   The right answer.
  *
  * @return float
  *   The derivative.
  */
-static inline float iquadratic_lossf_derivative(float y, float y_hat) {
-  return y_hat - y;
+static inline float loss_quadratic_derivativef(float prediction, float target) {
+  return prediction - target;
 }
 
 /**
  * Calculate the quadratic loss of one prediction, as a long double.
  *
- * @param long double y
- *   The expected long double value.
- * @param long double y_hat
- *   The predicted long double value.
+ * @param long double prediction
+ *   The prediction.
+ * @param long double target
+ *   The right answer.
  *
  * @return long double
  *   The quadratic loss.
  */
-static inline long double iquadratic_lossl(long double y, long double y_hat) {
-  long double difference = y - y_hat;
+static inline long double loss_quadraticl(long double prediction, long double target) {
+  long double difference = target - prediction;
   return 0.5L * difference * difference;
 }
 
 /**
  * Calculate the derivative of the quadratic loss with respect to the prediction, as a long double.
  *
- * @param long double y
- *   The expected long double value.
- * @param long double y_hat
- *   The predicted long double value.
+ * @param long double prediction
+ *   The prediction.
+ * @param long double target
+ *   The right answer.
  *
  * @return long double
  *   The derivative.
  */
-static inline long double iquadratic_lossl_derivative(long double y, long double y_hat) {
-  return y_hat - y;
+static inline long double loss_quadratic_derivativel(long double prediction, long double target) {
+  return prediction - target;
 }
 
 /**
  * Binary Cross-Entropy Loss Function.
  *
- * The binary cross-entropy loss measures the difference between the expected
- * value y and the probability that the sigmoid of the logit assigns to class 1.
+ * The binary cross-entropy loss measures the difference between the
+ * target and the probability that the sigmoid of the logit assigns to class 1.
  * It is the loss of binary classification problems trained on logits.
  *
  * 1. Definition:
- *    ibinary_cross_entropy(y, logit) = -[y * log(sigmoid(logit)) + (1 - y) * log(1 - sigmoid(logit))]
+ *    loss_binary_cross_entropy(logit, target) = -[target * log(sigmoid(logit)) + (1 - target) * log(1 - sigmoid(logit))]
  *
  * 2. The derivative of the binary cross-entropy loss with respect to the logit is:
- *    ibinary_cross_entropy_derivative(y, logit) = sigmoid(logit) - y
+ *    loss_binary_cross_entropy_derivative(logit, target) = sigmoid(logit) - target
  *
  * The loss computes from the logit in the numerically stable form
- * max(logit, 0) - logit * y + log1p(exp(-|logit|)): the exponential's argument
+ * max(logit, 0) - logit * target + log1p(exp(-|logit|)): the exponential's argument
  * is never positive, so it stays finite for any logit. The derivative uses the
  * activation library's isigmoid: for a large negative logit, its exponential
  * overflows to infinity and the division gives 0, so the derivative stays
@@ -161,30 +173,30 @@ static inline long double iquadratic_lossl_derivative(long double y, long double
  * log1p(exp(-|logit|)) is neither a sigmoid nor a softmax.
  *
  * @see https://www.deeplearningbook.org/contents/mlp.html
- *   Deep Learning, section 6.2.2.2: equations 6.24 to 6.26, for a y of 0 or 1. The
+ *   Deep Learning, section 6.2.2.2: equations 6.24 to 6.26, for a target of 0 or 1. The
  *   section also says why the loss is computed from the logit.
  */
 
 /**
  * Calculate the binary cross-entropy loss, as a double.
  *
- * @param double y
- *   The expected value, in the range [0, 1].
  * @param double logit
- *   The predicted logit: the raw score before the sigmoid.
+ *   The prediction: the raw score before the sigmoid.
+ * @param double target
+ *   The right answer: the probability of class 1, in the range [0, 1].
  *
  * @return double
- *   The loss; NAN for a y outside the range [0, 1].
+ *   The loss; NAN for a target outside the range [0, 1].
  */
-static inline double ibinary_cross_entropy(double y, double logit) {
-  if (y < 0 || y > 1) {
+static inline double loss_binary_cross_entropy(double logit, double target) {
+  if (target < 0 || target > 1) {
     return NAN;
   }
   double absolute_logit = fabs(logit);
   // This exponential is at most 1. log1p() keeps the digits of a tiny one.
   double exponential = exp(-absolute_logit);
   double positive_logit = fmax(logit, 0);
-  double linear_term = positive_logit - logit * y;
+  double linear_term = positive_logit - logit * target;
   return linear_term + log1p(exponential);
 }
 
@@ -192,41 +204,41 @@ static inline double ibinary_cross_entropy(double y, double logit) {
  * Calculate the derivative of the binary cross-entropy loss with respect to the logit, as
  * a double.
  *
- * @param double y
- *   The expected value, in the range [0, 1].
  * @param double logit
- *   The predicted logit: the raw score before the sigmoid.
+ *   The prediction: the raw score before the sigmoid.
+ * @param double target
+ *   The right answer: the probability of class 1, in the range [0, 1].
  *
  * @return double
- *   The derivative; NAN for a y outside the range [0, 1].
+ *   The derivative; NAN for a target outside the range [0, 1].
  */
-static inline double ibinary_cross_entropy_derivative(double y, double logit) {
-  if (y < 0 || y > 1) {
+static inline double loss_binary_cross_entropy_derivative(double logit, double target) {
+  if (target < 0 || target > 1) {
     return NAN;
   }
-  return isigmoid(logit) - y;
+  return isigmoid(logit) - target;
 }
 
 /**
  * Calculate the binary cross-entropy loss, as a float.
  *
- * @param float y
- *   The expected value, in the range [0, 1].
  * @param float logit
- *   The predicted logit: the raw score before the sigmoid.
+ *   The prediction: the raw score before the sigmoid.
+ * @param float target
+ *   The right answer: the probability of class 1, in the range [0, 1].
  *
  * @return float
- *   The loss; NAN for a y outside the range [0, 1].
+ *   The loss; NAN for a target outside the range [0, 1].
  */
-static inline float ibinary_cross_entropyf(float y, float logit) {
-  if (y < 0 || y > 1) {
+static inline float loss_binary_cross_entropyf(float logit, float target) {
+  if (target < 0 || target > 1) {
     return NAN;
   }
   float absolute_logit = fabsf(logit);
   // This exponential is at most 1. log1p() keeps the digits of a tiny one.
   float exponential = expf(-absolute_logit);
   float positive_logit = fmaxf(logit, 0);
-  float linear_term = positive_logit - logit * y;
+  float linear_term = positive_logit - logit * target;
   return linear_term + log1pf(exponential);
 }
 
@@ -234,41 +246,41 @@ static inline float ibinary_cross_entropyf(float y, float logit) {
  * Calculate the derivative of the binary cross-entropy loss with respect to the logit, as
  * a float.
  *
- * @param float y
- *   The expected value, in the range [0, 1].
  * @param float logit
- *   The predicted logit: the raw score before the sigmoid.
+ *   The prediction: the raw score before the sigmoid.
+ * @param float target
+ *   The right answer: the probability of class 1, in the range [0, 1].
  *
  * @return float
- *   The derivative; NAN for a y outside the range [0, 1].
+ *   The derivative; NAN for a target outside the range [0, 1].
  */
-static inline float ibinary_cross_entropyf_derivative(float y, float logit) {
-  if (y < 0 || y > 1) {
+static inline float loss_binary_cross_entropy_derivativef(float logit, float target) {
+  if (target < 0 || target > 1) {
     return NAN;
   }
-  return isigmoidf(logit) - y;
+  return isigmoidf(logit) - target;
 }
 
 /**
  * Calculate the binary cross-entropy loss, as a long double.
  *
- * @param long double y
- *   The expected value, in the range [0, 1].
  * @param long double logit
- *   The predicted logit: the raw score before the sigmoid.
+ *   The prediction: the raw score before the sigmoid.
+ * @param long double target
+ *   The right answer: the probability of class 1, in the range [0, 1].
  *
  * @return long double
- *   The loss; NAN for a y outside the range [0, 1].
+ *   The loss; NAN for a target outside the range [0, 1].
  */
-static inline long double ibinary_cross_entropyl(long double y, long double logit) {
-  if (y < 0 || y > 1) {
+static inline long double loss_binary_cross_entropyl(long double logit, long double target) {
+  if (target < 0 || target > 1) {
     return NAN;
   }
   long double absolute_logit = fabsl(logit);
   // This exponential is at most 1. log1p() keeps the digits of a tiny one.
   long double exponential = expl(-absolute_logit);
   long double positive_logit = fmaxl(logit, 0);
-  long double linear_term = positive_logit - logit * y;
+  long double linear_term = positive_logit - logit * target;
   return linear_term + log1pl(exponential);
 }
 
@@ -276,19 +288,19 @@ static inline long double ibinary_cross_entropyl(long double y, long double logi
  * Calculate the derivative of the binary cross-entropy loss with respect to the logit, as
  * a long double.
  *
- * @param long double y
- *   The expected value, in the range [0, 1].
  * @param long double logit
- *   The predicted logit: the raw score before the sigmoid.
+ *   The prediction: the raw score before the sigmoid.
+ * @param long double target
+ *   The right answer: the probability of class 1, in the range [0, 1].
  *
  * @return long double
- *   The derivative; NAN for a y outside the range [0, 1].
+ *   The derivative; NAN for a target outside the range [0, 1].
  */
-static inline long double ibinary_cross_entropyl_derivative(long double y, long double logit) {
-  if (y < 0 || y > 1) {
+static inline long double loss_binary_cross_entropy_derivativel(long double logit, long double target) {
+  if (target < 0 || target > 1) {
     return NAN;
   }
-  return isigmoidl(logit) - y;
+  return isigmoidl(logit) - target;
 }
 
 /**
@@ -299,16 +311,16 @@ static inline long double ibinary_cross_entropyl_derivative(long double y, long 
  * class. It is the loss of multiclass classification problems trained on logits.
  *
  * 1. Definition:
- *    isoftmax_cross_entropy(logits, len, target) = -log(softmax(logits)[target])
+ *    loss_softmax_cross_entropy(logits, count, target_class) = -log(softmax(logits)[target_class])
  *
  * 2. The derivative of the softmax cross-entropy loss with respect to the logits is:
- *    isoftmax_cross_entropy_derivative(logits, len, target, output) = softmax(logits) - onehot(target)
+ *    loss_softmax_cross_entropy_derivative(logits, count, target_class, output) = softmax(logits) - onehot(target_class)
  *
  * Both functions compute from the logits with the largest logit subtracted before
  * exponentiating, so they stay finite for large logits.
  *
- * The loss keeps its own stable form, because -log(softmax(logits)[target])
- * would lose the stability: for the logits {1000, -1000} and target 1, the
+ * The loss keeps its own stable form, because -log(softmax(logits)[target_class])
+ * would lose the stability: for the logits {1000, -1000} and the class 1, the
  * softmax underflows to 0 and its log gives infinity, where the loss is 2000;
  * only the derivative reuses the activation library's isoftmax.
  *
@@ -322,15 +334,15 @@ static inline long double ibinary_cross_entropyl_derivative(long double y, long 
  *
  * @param const double *logits
  *   The logits.
- * @param int len
+ * @param int count
  *   How many there are, at least 1.
  *
  * @return double
  *   The largest one.
  */
-static inline double loss_largest_logit(const double *logits, int len) {
+static inline double loss_internal_largest_logit(const double *logits, int count) {
   double largest = logits[0];
-  for (int i = 1; i < len; i++) {
+  for (int i = 1; i < count; i++) {
     if (logits[i] > largest) {
       largest = logits[i];
     }
@@ -347,7 +359,7 @@ static inline double loss_largest_logit(const double *logits, int len) {
  *
  * @param const double *logits
  *   The logits.
- * @param int len
+ * @param int count
  *   How many there are.
  * @param double largest
  *   The largest one of them.
@@ -355,9 +367,9 @@ static inline double loss_largest_logit(const double *logits, int len) {
  * @return double
  *   The logarithm.
  */
-static inline double loss_log_exponential_sum(const double *logits, int len, double largest) {
+static inline double loss_internal_log_exponential_sum(const double *logits, int count, double largest) {
   double sum = 0;
-  for (int i = 0; i < len; i++) {
+  for (int i = 0; i < count; i++) {
     sum += exp(logits[i] - largest);
   }
   return log(sum);
@@ -368,22 +380,22 @@ static inline double loss_log_exponential_sum(const double *logits, int len, dou
  *
  * @param const double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
- * @param int len
- *   The vector length, at least 1.
- * @param int target
- *   The index of the target class, in the range [0, len - 1].
+ * @param int count
+ *   How many classes there are, at least 1.
+ * @param int target_class
+ *   The right answer: the index of the class, in the range [0, count - 1].
  *
  * @return double
- *   The loss; NAN for a NULL pointer, a length below 1 or a target outside the vector.
+ *   The loss; NAN for a NULL pointer, a count below 1 or a class outside the vector.
  */
-static inline double isoftmax_cross_entropy(const double *logits, int len, int target) {
-  // No target fits a length below 1, so that one is refused here too.
-  if (logits == NULL || target < 0 || target >= len) {
+static inline double loss_softmax_cross_entropy(const double *logits, int count, int target_class) {
+  // No class fits a count below 1, so that one is refused here too.
+  if (logits == NULL || target_class < 0 || target_class >= count) {
     return NAN;
   }
-  double largest = loss_largest_logit(logits, len);
-  double log_sum = loss_log_exponential_sum(logits, len, largest);
-  double shifted_target_logit = logits[target] - largest;
+  double largest = loss_internal_largest_logit(logits, count);
+  double log_sum = loss_internal_log_exponential_sum(logits, count, largest);
+  double shifted_target_logit = logits[target_class] - largest;
   return log_sum - shifted_target_logit;
 }
 
@@ -393,27 +405,27 @@ static inline double isoftmax_cross_entropy(const double *logits, int len, int t
  *
  * @param const double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
- * @param int len
- *   The vector length, at least 1.
- * @param int target
- *   The index of the target class, in the range [0, len - 1].
+ * @param int count
+ *   How many classes there are, at least 1.
+ * @param int target_class
+ *   The right answer: the index of the class, in the range [0, count - 1].
  * @param double *output
- *   The pointer to a vector of at least len values, where the gradient is written.
+ *   The pointer to a vector of at least count values, where the gradient is written.
  *
  * @return double*
- *   The output vector with the gradient. NULL for a NULL pointer, a length below 1 or a
- *   target outside the vector; nothing is written then.
+ *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
+ *   class outside the vector; nothing is written then.
  */
-static inline double *isoftmax_cross_entropy_derivative(const double *logits, int len, int target, double *output) {
+static inline double *loss_softmax_cross_entropy_derivative(const double *logits, int count, int target_class, double *output) {
   if (logits == NULL || output == NULL) {
     return NULL;
   }
-  // No target fits a length below 1, so that one is refused here too.
-  if (target < 0 || target >= len) {
+  // No class fits a count below 1, so that one is refused here too.
+  if (target_class < 0 || target_class >= count) {
     return NULL;
   }
-  double *gradient = isoftmax(logits, output, len);
-  gradient[target] -= 1;
+  double *gradient = isoftmax(logits, output, count);
+  gradient[target_class] -= 1;
   return gradient;
 }
 
@@ -422,15 +434,15 @@ static inline double *isoftmax_cross_entropy_derivative(const double *logits, in
  *
  * @param const float *logits
  *   The logits.
- * @param int len
+ * @param int count
  *   How many there are, at least 1.
  *
  * @return float
  *   The largest one.
  */
-static inline float loss_largest_logitf(const float *logits, int len) {
+static inline float loss_internal_largest_logitf(const float *logits, int count) {
   float largest = logits[0];
-  for (int i = 1; i < len; i++) {
+  for (int i = 1; i < count; i++) {
     if (logits[i] > largest) {
       largest = logits[i];
     }
@@ -447,7 +459,7 @@ static inline float loss_largest_logitf(const float *logits, int len) {
  *
  * @param const float *logits
  *   The logits.
- * @param int len
+ * @param int count
  *   How many there are.
  * @param float largest
  *   The largest one of them.
@@ -455,9 +467,9 @@ static inline float loss_largest_logitf(const float *logits, int len) {
  * @return float
  *   The logarithm.
  */
-static inline float loss_log_exponential_sumf(const float *logits, int len, float largest) {
+static inline float loss_internal_log_exponential_sumf(const float *logits, int count, float largest) {
   float sum = 0;
-  for (int i = 0; i < len; i++) {
+  for (int i = 0; i < count; i++) {
     sum += expf(logits[i] - largest);
   }
   return logf(sum);
@@ -468,22 +480,22 @@ static inline float loss_log_exponential_sumf(const float *logits, int len, floa
  *
  * @param const float *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
- * @param int len
- *   The vector length, at least 1.
- * @param int target
- *   The index of the target class, in the range [0, len - 1].
+ * @param int count
+ *   How many classes there are, at least 1.
+ * @param int target_class
+ *   The right answer: the index of the class, in the range [0, count - 1].
  *
  * @return float
- *   The loss; NAN for a NULL pointer, a length below 1 or a target outside the vector.
+ *   The loss; NAN for a NULL pointer, a count below 1 or a class outside the vector.
  */
-static inline float isoftmax_cross_entropyf(const float *logits, int len, int target) {
-  // No target fits a length below 1, so that one is refused here too.
-  if (logits == NULL || target < 0 || target >= len) {
+static inline float loss_softmax_cross_entropyf(const float *logits, int count, int target_class) {
+  // No class fits a count below 1, so that one is refused here too.
+  if (logits == NULL || target_class < 0 || target_class >= count) {
     return NAN;
   }
-  float largest = loss_largest_logitf(logits, len);
-  float log_sum = loss_log_exponential_sumf(logits, len, largest);
-  float shifted_target_logit = logits[target] - largest;
+  float largest = loss_internal_largest_logitf(logits, count);
+  float log_sum = loss_internal_log_exponential_sumf(logits, count, largest);
+  float shifted_target_logit = logits[target_class] - largest;
   return log_sum - shifted_target_logit;
 }
 
@@ -493,27 +505,27 @@ static inline float isoftmax_cross_entropyf(const float *logits, int len, int ta
  *
  * @param const float *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
- * @param int len
- *   The vector length, at least 1.
- * @param int target
- *   The index of the target class, in the range [0, len - 1].
+ * @param int count
+ *   How many classes there are, at least 1.
+ * @param int target_class
+ *   The right answer: the index of the class, in the range [0, count - 1].
  * @param float *output
- *   The pointer to a vector of at least len values, where the gradient is written.
+ *   The pointer to a vector of at least count values, where the gradient is written.
  *
  * @return float*
- *   The output vector with the gradient. NULL for a NULL pointer, a length below 1 or a
- *   target outside the vector; nothing is written then.
+ *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
+ *   class outside the vector; nothing is written then.
  */
-static inline float *isoftmax_cross_entropyf_derivative(const float *logits, int len, int target, float *output) {
+static inline float *loss_softmax_cross_entropy_derivativef(const float *logits, int count, int target_class, float *output) {
   if (logits == NULL || output == NULL) {
     return NULL;
   }
-  // No target fits a length below 1, so that one is refused here too.
-  if (target < 0 || target >= len) {
+  // No class fits a count below 1, so that one is refused here too.
+  if (target_class < 0 || target_class >= count) {
     return NULL;
   }
-  float *gradient = isoftmaxf(logits, output, len);
-  gradient[target] -= 1;
+  float *gradient = isoftmaxf(logits, output, count);
+  gradient[target_class] -= 1;
   return gradient;
 }
 
@@ -522,15 +534,15 @@ static inline float *isoftmax_cross_entropyf_derivative(const float *logits, int
  *
  * @param const long double *logits
  *   The logits.
- * @param int len
+ * @param int count
  *   How many there are, at least 1.
  *
  * @return long double
  *   The largest one.
  */
-static inline long double loss_largest_logitl(const long double *logits, int len) {
+static inline long double loss_internal_largest_logitl(const long double *logits, int count) {
   long double largest = logits[0];
-  for (int i = 1; i < len; i++) {
+  for (int i = 1; i < count; i++) {
     if (logits[i] > largest) {
       largest = logits[i];
     }
@@ -547,7 +559,7 @@ static inline long double loss_largest_logitl(const long double *logits, int len
  *
  * @param const long double *logits
  *   The logits.
- * @param int len
+ * @param int count
  *   How many there are.
  * @param long double largest
  *   The largest one of them.
@@ -555,9 +567,9 @@ static inline long double loss_largest_logitl(const long double *logits, int len
  * @return long double
  *   The logarithm.
  */
-static inline long double loss_log_exponential_suml(const long double *logits, int len, long double largest) {
+static inline long double loss_internal_log_exponential_suml(const long double *logits, int count, long double largest) {
   long double sum = 0;
-  for (int i = 0; i < len; i++) {
+  for (int i = 0; i < count; i++) {
     sum += expl(logits[i] - largest);
   }
   return logl(sum);
@@ -568,22 +580,22 @@ static inline long double loss_log_exponential_suml(const long double *logits, i
  *
  * @param const long double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
- * @param int len
- *   The vector length, at least 1.
- * @param int target
- *   The index of the target class, in the range [0, len - 1].
+ * @param int count
+ *   How many classes there are, at least 1.
+ * @param int target_class
+ *   The right answer: the index of the class, in the range [0, count - 1].
  *
  * @return long double
- *   The loss; NAN for a NULL pointer, a length below 1 or a target outside the vector.
+ *   The loss; NAN for a NULL pointer, a count below 1 or a class outside the vector.
  */
-static inline long double isoftmax_cross_entropyl(const long double *logits, int len, int target) {
-  // No target fits a length below 1, so that one is refused here too.
-  if (logits == NULL || target < 0 || target >= len) {
+static inline long double loss_softmax_cross_entropyl(const long double *logits, int count, int target_class) {
+  // No class fits a count below 1, so that one is refused here too.
+  if (logits == NULL || target_class < 0 || target_class >= count) {
     return NAN;
   }
-  long double largest = loss_largest_logitl(logits, len);
-  long double log_sum = loss_log_exponential_suml(logits, len, largest);
-  long double shifted_target_logit = logits[target] - largest;
+  long double largest = loss_internal_largest_logitl(logits, count);
+  long double log_sum = loss_internal_log_exponential_suml(logits, count, largest);
+  long double shifted_target_logit = logits[target_class] - largest;
   return log_sum - shifted_target_logit;
 }
 
@@ -593,27 +605,27 @@ static inline long double isoftmax_cross_entropyl(const long double *logits, int
  *
  * @param const long double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
- * @param int len
- *   The vector length, at least 1.
- * @param int target
- *   The index of the target class, in the range [0, len - 1].
+ * @param int count
+ *   How many classes there are, at least 1.
+ * @param int target_class
+ *   The right answer: the index of the class, in the range [0, count - 1].
  * @param long double *output
- *   The pointer to a vector of at least len values, where the gradient is written.
+ *   The pointer to a vector of at least count values, where the gradient is written.
  *
  * @return long double*
- *   The output vector with the gradient. NULL for a NULL pointer, a length below 1 or a
- *   target outside the vector; nothing is written then.
+ *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
+ *   class outside the vector; nothing is written then.
  */
-static inline long double *isoftmax_cross_entropyl_derivative(const long double *logits, int len, int target, long double *output) {
+static inline long double *loss_softmax_cross_entropy_derivativel(const long double *logits, int count, int target_class, long double *output) {
   if (logits == NULL || output == NULL) {
     return NULL;
   }
-  // No target fits a length below 1, so that one is refused here too.
-  if (target < 0 || target >= len) {
+  // No class fits a count below 1, so that one is refused here too.
+  if (target_class < 0 || target_class >= count) {
     return NULL;
   }
-  long double *gradient = isoftmaxl(logits, output, len);
-  gradient[target] -= 1;
+  long double *gradient = isoftmaxl(logits, output, count);
+  gradient[target_class] -= 1;
   return gradient;
 }
 
@@ -627,11 +639,11 @@ static inline long double *isoftmax_cross_entropyl_derivative(const long double 
  * form is the special case of a one-hot row.
  *
  * 1. Definition:
- *    isoftmax_cross_entropy_distribution(logits, targets, len) = sum_i targets[i] * (L - (logits[i] - max_logit))
+ *    loss_softmax_cross_entropy_distribution(logits, targets, count) = sum_i targets[i] * (L - (logits[i] - max_logit))
  *    with L = log(sum_j exp(logits[j] - max_logit)) and max_logit the largest logit.
  *
  * 2. The derivative of the loss with respect to the logits is:
- *    isoftmax_cross_entropy_distribution_derivative(logits, targets, len, output)[i] = S * softmax(logits)[i] - targets[i]
+ *    loss_softmax_cross_entropy_distribution_derivative(logits, targets, count, output)[i] = S * softmax(logits)[i] - targets[i]
  *    with S the sum of the targets in index order.
  *
  * Both functions compute from the logits with the largest logit subtracted
@@ -652,14 +664,14 @@ static inline long double *isoftmax_cross_entropyl_derivative(const long double 
  *
  * @param const double *targets
  *   The targets.
- * @param int len
+ * @param int count
  *   How many there are.
  *
  * @return int
  *   1 when each one is in the range [0, 1]; 0 when one is outside, or NaN.
  */
-static inline int loss_are_targets_valid(const double *targets, int len) {
-  for (int i = 0; i < len; i++) {
+static inline int loss_internal_are_probabilities(const double *targets, int count) {
+  for (int i = 0; i < count; i++) {
     // NaN is neither below 0 nor above 1, so it has a question of its own.
     if (targets[i] < 0 || targets[i] > 1 || isnan(targets[i])) {
       return 0;
@@ -674,26 +686,26 @@ static inline int loss_are_targets_valid(const double *targets, int len) {
  * @param const double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
  * @param const double *targets
- *   The pointer to a vector with the target probabilities: one class per entry, each in
+ *   The right answer: a vector with a probability for each class, each one in
  *   the range [0, 1]. They need not sum to 1.
- * @param int len
- *   The vector length, at least 1.
+ * @param int count
+ *   How many classes there are, at least 1.
  *
  * @return double
- *   The loss; NAN for a NULL pointer, a length below 1 or a target outside the range
+ *   The loss; NAN for a NULL pointer, a count below 1 or a target outside the range
  *   [0, 1], NaN included.
  */
-static inline double isoftmax_cross_entropy_distribution(const double *logits, const double *targets, int len) {
-  if (logits == NULL || targets == NULL || len < 1) {
+static inline double loss_softmax_cross_entropy_distribution(const double *logits, const double *targets, int count) {
+  if (logits == NULL || targets == NULL || count < 1) {
     return NAN;
   }
-  if (!loss_are_targets_valid(targets, len)) {
+  if (!loss_internal_are_probabilities(targets, count)) {
     return NAN;
   }
-  double largest = loss_largest_logit(logits, len);
-  double log_sum = loss_log_exponential_sum(logits, len, largest);
+  double largest = loss_internal_largest_logit(logits, count);
+  double log_sum = loss_internal_log_exponential_sum(logits, count, largest);
   double loss = 0;
-  for (int i = 0; i < len; i++) {
+  for (int i = 0; i < count; i++) {
     // The loss of a class may be infinite, and infinity times a target of 0 is NaN.
     if (targets[i] > 0) {
       double shifted_logit = logits[i] - largest;
@@ -711,31 +723,31 @@ static inline double isoftmax_cross_entropy_distribution(const double *logits, c
  * @param const double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
  * @param const double *targets
- *   The pointer to a vector with the target probabilities: one class per entry, each in
+ *   The right answer: a vector with a probability for each class, each one in
  *   the range [0, 1]. They need not sum to 1.
- * @param int len
- *   The vector length, at least 1.
+ * @param int count
+ *   How many classes there are, at least 1.
  * @param double *output
- *   The pointer to a vector of at least len values, where the gradient is written; it must
+ *   The pointer to a vector of at least count values, where the gradient is written; it must
  *   not overlap targets.
  *
  * @return double*
- *   The output vector with the gradient. NULL for a NULL pointer, a length below 1 or a
+ *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
  *   target outside the range [0, 1], NaN included; nothing is written then.
  */
-static inline double *isoftmax_cross_entropy_distribution_derivative(const double *logits, const double *targets, int len, double *output) {
+static inline double *loss_softmax_cross_entropy_distribution_derivative(const double *logits, const double *targets, int count, double *output) {
   if (logits == NULL || targets == NULL || output == NULL) {
     return NULL;
   }
-  if (len < 1 || !loss_are_targets_valid(targets, len)) {
+  if (count < 1 || !loss_internal_are_probabilities(targets, count)) {
     return NULL;
   }
   double target_sum = 0;
-  for (int i = 0; i < len; i++) {
+  for (int i = 0; i < count; i++) {
     target_sum += targets[i];
   }
-  double *gradient = isoftmax(logits, output, len);
-  for (int i = 0; i < len; i++) {
+  double *gradient = isoftmax(logits, output, count);
+  for (int i = 0; i < count; i++) {
     double scaled_probability = target_sum * gradient[i];
     gradient[i] = scaled_probability - targets[i];
   }
@@ -747,14 +759,14 @@ static inline double *isoftmax_cross_entropy_distribution_derivative(const doubl
  *
  * @param const float *targets
  *   The targets.
- * @param int len
+ * @param int count
  *   How many there are.
  *
  * @return int
  *   1 when each one is in the range [0, 1]; 0 when one is outside, or NaN.
  */
-static inline int loss_are_targets_validf(const float *targets, int len) {
-  for (int i = 0; i < len; i++) {
+static inline int loss_internal_are_probabilitiesf(const float *targets, int count) {
+  for (int i = 0; i < count; i++) {
     // NaN is neither below 0 nor above 1, so it has a question of its own.
     if (targets[i] < 0 || targets[i] > 1 || isnan(targets[i])) {
       return 0;
@@ -769,26 +781,26 @@ static inline int loss_are_targets_validf(const float *targets, int len) {
  * @param const float *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
  * @param const float *targets
- *   The pointer to a vector with the target probabilities: one class per entry, each in
+ *   The right answer: a vector with a probability for each class, each one in
  *   the range [0, 1]. They need not sum to 1.
- * @param int len
- *   The vector length, at least 1.
+ * @param int count
+ *   How many classes there are, at least 1.
  *
  * @return float
- *   The loss; NAN for a NULL pointer, a length below 1 or a target outside the range
+ *   The loss; NAN for a NULL pointer, a count below 1 or a target outside the range
  *   [0, 1], NaN included.
  */
-static inline float isoftmax_cross_entropy_distributionf(const float *logits, const float *targets, int len) {
-  if (logits == NULL || targets == NULL || len < 1) {
+static inline float loss_softmax_cross_entropy_distributionf(const float *logits, const float *targets, int count) {
+  if (logits == NULL || targets == NULL || count < 1) {
     return NAN;
   }
-  if (!loss_are_targets_validf(targets, len)) {
+  if (!loss_internal_are_probabilitiesf(targets, count)) {
     return NAN;
   }
-  float largest = loss_largest_logitf(logits, len);
-  float log_sum = loss_log_exponential_sumf(logits, len, largest);
+  float largest = loss_internal_largest_logitf(logits, count);
+  float log_sum = loss_internal_log_exponential_sumf(logits, count, largest);
   float loss = 0;
-  for (int i = 0; i < len; i++) {
+  for (int i = 0; i < count; i++) {
     // The loss of a class may be infinite, and infinity times a target of 0 is NaN.
     if (targets[i] > 0) {
       float shifted_logit = logits[i] - largest;
@@ -806,31 +818,31 @@ static inline float isoftmax_cross_entropy_distributionf(const float *logits, co
  * @param const float *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
  * @param const float *targets
- *   The pointer to a vector with the target probabilities: one class per entry, each in
+ *   The right answer: a vector with a probability for each class, each one in
  *   the range [0, 1]. They need not sum to 1.
- * @param int len
- *   The vector length, at least 1.
+ * @param int count
+ *   How many classes there are, at least 1.
  * @param float *output
- *   The pointer to a vector of at least len values, where the gradient is written; it must
+ *   The pointer to a vector of at least count values, where the gradient is written; it must
  *   not overlap targets.
  *
  * @return float*
- *   The output vector with the gradient. NULL for a NULL pointer, a length below 1 or a
+ *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
  *   target outside the range [0, 1], NaN included; nothing is written then.
  */
-static inline float *isoftmax_cross_entropy_distributionf_derivative(const float *logits, const float *targets, int len, float *output) {
+static inline float *loss_softmax_cross_entropy_distribution_derivativef(const float *logits, const float *targets, int count, float *output) {
   if (logits == NULL || targets == NULL || output == NULL) {
     return NULL;
   }
-  if (len < 1 || !loss_are_targets_validf(targets, len)) {
+  if (count < 1 || !loss_internal_are_probabilitiesf(targets, count)) {
     return NULL;
   }
   float target_sum = 0;
-  for (int i = 0; i < len; i++) {
+  for (int i = 0; i < count; i++) {
     target_sum += targets[i];
   }
-  float *gradient = isoftmaxf(logits, output, len);
-  for (int i = 0; i < len; i++) {
+  float *gradient = isoftmaxf(logits, output, count);
+  for (int i = 0; i < count; i++) {
     float scaled_probability = target_sum * gradient[i];
     gradient[i] = scaled_probability - targets[i];
   }
@@ -842,14 +854,14 @@ static inline float *isoftmax_cross_entropy_distributionf_derivative(const float
  *
  * @param const long double *targets
  *   The targets.
- * @param int len
+ * @param int count
  *   How many there are.
  *
  * @return int
  *   1 when each one is in the range [0, 1]; 0 when one is outside, or NaN.
  */
-static inline int loss_are_targets_validl(const long double *targets, int len) {
-  for (int i = 0; i < len; i++) {
+static inline int loss_internal_are_probabilitiesl(const long double *targets, int count) {
+  for (int i = 0; i < count; i++) {
     // NaN is neither below 0 nor above 1, so it has a question of its own.
     if (targets[i] < 0 || targets[i] > 1 || isnan(targets[i])) {
       return 0;
@@ -864,26 +876,26 @@ static inline int loss_are_targets_validl(const long double *targets, int len) {
  * @param const long double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
  * @param const long double *targets
- *   The pointer to a vector with the target probabilities: one class per entry, each in
+ *   The right answer: a vector with a probability for each class, each one in
  *   the range [0, 1]. They need not sum to 1.
- * @param int len
- *   The vector length, at least 1.
+ * @param int count
+ *   How many classes there are, at least 1.
  *
  * @return long double
- *   The loss; NAN for a NULL pointer, a length below 1 or a target outside the range
+ *   The loss; NAN for a NULL pointer, a count below 1 or a target outside the range
  *   [0, 1], NaN included.
  */
-static inline long double isoftmax_cross_entropy_distributionl(const long double *logits, const long double *targets, int len) {
-  if (logits == NULL || targets == NULL || len < 1) {
+static inline long double loss_softmax_cross_entropy_distributionl(const long double *logits, const long double *targets, int count) {
+  if (logits == NULL || targets == NULL || count < 1) {
     return NAN;
   }
-  if (!loss_are_targets_validl(targets, len)) {
+  if (!loss_internal_are_probabilitiesl(targets, count)) {
     return NAN;
   }
-  long double largest = loss_largest_logitl(logits, len);
-  long double log_sum = loss_log_exponential_suml(logits, len, largest);
+  long double largest = loss_internal_largest_logitl(logits, count);
+  long double log_sum = loss_internal_log_exponential_suml(logits, count, largest);
   long double loss = 0;
-  for (int i = 0; i < len; i++) {
+  for (int i = 0; i < count; i++) {
     // The loss of a class may be infinite, and infinity times a target of 0 is NaN.
     if (targets[i] > 0) {
       long double shifted_logit = logits[i] - largest;
@@ -901,31 +913,31 @@ static inline long double isoftmax_cross_entropy_distributionl(const long double
  * @param const long double *logits
  *   The pointer to a vector with the logits: the raw scores before the softmax.
  * @param const long double *targets
- *   The pointer to a vector with the target probabilities: one class per entry, each in
+ *   The right answer: a vector with a probability for each class, each one in
  *   the range [0, 1]. They need not sum to 1.
- * @param int len
- *   The vector length, at least 1.
+ * @param int count
+ *   How many classes there are, at least 1.
  * @param long double *output
- *   The pointer to a vector of at least len values, where the gradient is written; it must
+ *   The pointer to a vector of at least count values, where the gradient is written; it must
  *   not overlap targets.
  *
  * @return long double*
- *   The output vector with the gradient. NULL for a NULL pointer, a length below 1 or a
+ *   The output vector with the gradient. NULL for a NULL pointer, a count below 1 or a
  *   target outside the range [0, 1], NaN included; nothing is written then.
  */
-static inline long double *isoftmax_cross_entropy_distributionl_derivative(const long double *logits, const long double *targets, int len, long double *output) {
+static inline long double *loss_softmax_cross_entropy_distribution_derivativel(const long double *logits, const long double *targets, int count, long double *output) {
   if (logits == NULL || targets == NULL || output == NULL) {
     return NULL;
   }
-  if (len < 1 || !loss_are_targets_validl(targets, len)) {
+  if (count < 1 || !loss_internal_are_probabilitiesl(targets, count)) {
     return NULL;
   }
   long double target_sum = 0;
-  for (int i = 0; i < len; i++) {
+  for (int i = 0; i < count; i++) {
     target_sum += targets[i];
   }
-  long double *gradient = isoftmaxl(logits, output, len);
-  for (int i = 0; i < len; i++) {
+  long double *gradient = isoftmaxl(logits, output, count);
+  for (int i = 0; i < count; i++) {
     long double scaled_probability = target_sum * gradient[i];
     gradient[i] = scaled_probability - targets[i];
   }
