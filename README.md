@@ -25,18 +25,18 @@ All of it comes from one book: Ian Goodfellow, Yoshua Bengio and Aaron Courville
 
 | Place in the book | What the library takes from it | Where |
 |---|---|---|
-| [section 6.2.2.2](https://www.deeplearningbook.org/contents/mlp.html), equations 6.24 to 6.26 | the cross-entropy of a sigmoid, computed from the logit | `ibinary_cross_entropy()` |
-| [section 6.2.2.3](https://www.deeplearningbook.org/contents/mlp.html), equation 6.30 | the logarithm of a softmax; the loss is the same with the other sign | `isoftmax_cross_entropy()`, `isoftmax_cross_entropy_distribution()` |
+| [section 6.2.2.2](https://www.deeplearningbook.org/contents/mlp.html), equations 6.24 to 6.26 | the cross-entropy of a sigmoid, computed from the logit | `loss_binary_cross_entropy()` |
+| [section 6.2.2.3](https://www.deeplearningbook.org/contents/mlp.html), equation 6.30 | the logarithm of a softmax; the loss is the same with the other sign | `loss_softmax_cross_entropy()`, `loss_softmax_cross_entropy_distribution()` |
 | the same, equation 6.33 | the largest logit is subtracted first, so that large logits stay finite | the same two |
-| [section 5.1.4](https://www.deeplearningbook.org/contents/ml.html), equation 5.4 | the squared error | `iquadratic_loss()` |
+| [section 5.1.4](https://www.deeplearningbook.org/contents/ml.html), equation 5.4 | the squared error | `loss_quadratic()` |
 
 What is different:
 
-- **More than one right answer:** the book's cross-entropies are for a label, which is 0 or 1, or one
-  class. `ibinary_cross_entropy()` also takes a probability between 0 and 1, and
-  `isoftmax_cross_entropy_distribution()` one for each class.
-- **One prediction at a time:** the book's equation 5.4 is the mean over many. `iquadratic_loss()` gives
-  one term of it, times 1/2, so that its derivative is the plain difference.
+- **More than one right answer:** the book's cross-entropies are for a label, which is 0 or 1, or
+  one class. `loss_binary_cross_entropy()` also takes a probability between 0 and 1, and
+  `loss_softmax_cross_entropy_distribution()` one for each class.
+- **One prediction at a time:** the book's equation 5.4 is the mean over many. `loss_quadratic()`
+  gives one term of it, times 1/2, so that its derivative is the plain difference.
 
 ## Requirements
 
@@ -70,14 +70,14 @@ The quadratic loss of one prediction, and the loss of a classifier with three cl
 #include <stdio.h>
 
 int main(void) {
-  // The answer is 1, and the prediction 0.9.
-  printf("quadratic loss: %f\n", iquadratic_loss(1.0, 0.9));
+  // The prediction is 0.9, and the right answer 1.
+  printf("quadratic loss: %f\n", loss_quadratic(0.9, 1.0));
 
   // The scores of three classes; the right one is class 2.
   const double logits[] = {1.0, 2.0, 3.0};
   double gradient[3];
-  printf("cross-entropy:  %f\n", isoftmax_cross_entropy(logits, 3, 2));
-  if (isoftmax_cross_entropy_derivative(logits, 3, 2, gradient) == NULL) {
+  printf("cross-entropy:  %f\n", loss_softmax_cross_entropy(logits, 3, 2));
+  if (loss_softmax_cross_entropy_derivative(logits, 3, 2, gradient) == NULL) {
     return 1;
   }
   printf("its gradient:   %f %f %f\n", gradient[0], gradient[1], gradient[2]);
@@ -107,13 +107,32 @@ Each function is described in [`include/loss.h`](include/loss.h). The ones for `
 
 | Function | What it does |
 |---|---|
-| `iquadratic_loss(y, y_hat)` | the quadratic loss of one value |
-| `ibinary_cross_entropy(y, logit)` | binary cross-entropy, from the logit |
-| `isoftmax_cross_entropy(logits, len, target)` | softmax cross-entropy, for the class number `target` |
-| `isoftmax_cross_entropy_distribution(logits, targets, len)` | the same against a row of class probabilities. Each is in [0, 1], and they need not add up to 1. |
+| `loss_quadratic(prediction, target)` | the quadratic loss of one value |
+| `loss_binary_cross_entropy(logit, target)` | binary cross-entropy, from the logit |
+| `loss_softmax_cross_entropy(logits, count, target_class)` | softmax cross-entropy, for the class with the number `target_class` |
+| `loss_softmax_cross_entropy_distribution(logits, targets, count)` | the same against a row of class probabilities. Each is in [0, 1], and they need not add up to 1. |
 
-Each has its derivative under the same name with `_derivative` at the end. The two for softmax write
-the gradient into an `output` array, which is their last parameter.
+Each has its derivative under the same name with `_derivative` behind it, and the suffix of the
+precision comes last: `loss_quadratic_derivativef()`. The two for softmax write the gradient into an
+`output` array, which is their last parameter.
+
+The prediction comes first in each function, and the right answer second. The functions whose names
+begin with `loss_internal_` are steps of others, and can change in each version.
+
+## From version 1 to version 2
+
+Every function begins with the name of the library now, and the prediction comes first. **In the
+first two rows, the arguments change their places.** Both are numbers of one type, so the compiler
+can't notice a call that gets only the new name: its derivative then has the wrong sign, and a
+training goes away from the right answer.
+
+| Version 1 | Version 2 |
+|---|---|
+| `iquadratic_loss(y, y_hat)` | `loss_quadratic(prediction, target)`, where `y_hat` is the prediction |
+| `ibinary_cross_entropy(y, logit)` | `loss_binary_cross_entropy(logit, target)` |
+| `isoftmax_cross_entropy(logits, len, target)` | `loss_softmax_cross_entropy(logits, count, target_class)`, in the same order |
+| `isoftmax_cross_entropy_distribution(logits, targets, len)` | `loss_softmax_cross_entropy_distribution(logits, targets, count)`, in the same order |
+| `iquadratic_lossf_derivative()`, with the suffix in the middle | `loss_quadratic_derivativef()`, and so on for each `f` and `l` |
 
 ## Contributing
 

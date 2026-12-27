@@ -11,7 +11,7 @@
 #define NAME_SIZE 160
 
 /**
- * Unit testing for the ibinary_cross_entropy(x1, x2) function.
+ * Unit testing for the loss_binary_cross_entropy(x1, x2) function.
  *
  * @param double x1
  *   The first input value.
@@ -23,17 +23,17 @@
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_ibinary_cross_entropy(double x1, double x2, double expected) {
-  double result = ibinary_cross_entropy(x1, x2);
+static int unit_test_loss_binary_cross_entropy(double x1, double x2, double expected) {
+  double result = loss_binary_cross_entropy(x1, x2);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "ibinary_cross_entropy(%g, %g)", x1, x2);  // A name that is cut still names the function.
+  (void)snprintf(name, sizeof(name), "loss_binary_cross_entropy(%g, %g)", x1, x2);  // A name that is cut still names the function.
   // The tolerance matches the family's double comparison tolerance.
   double tolerance = 0.0000000000001;
   return unit_test_value(name, result, expected, tolerance);
 }
 
 /**
- * Unit testing for the ibinary_cross_entropyf(x1, x2) function.
+ * Unit testing for the loss_binary_cross_entropyf(x1, x2) function.
  *
  * @param float x1
  *   The first input value.
@@ -45,10 +45,10 @@ static int unit_test_ibinary_cross_entropy(double x1, double x2, double expected
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_ibinary_cross_entropyf(float x1, float x2, float expected) {
-  float result = ibinary_cross_entropyf(x1, x2);
+static int unit_test_loss_binary_cross_entropyf(float x1, float x2, float expected) {
+  float result = loss_binary_cross_entropyf(x1, x2);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyf(%g, %g)", (double)x1, (double)x2);  // A name that is cut still names the function.
+  (void)snprintf(name, sizeof(name), "loss_binary_cross_entropyf(%g, %g)", (double)x1, (double)x2);  // A name that is cut still names the function.
   // The float results land within about 1 ulp of the expected value, which is
   // more than 1e-7 at these magnitudes, so the tolerance is 1e-6.
   float tolerance = 0.000001f;
@@ -56,7 +56,7 @@ static int unit_test_ibinary_cross_entropyf(float x1, float x2, float expected) 
 }
 
 /**
- * Unit testing for the ibinary_cross_entropyl(x1, x2) function.
+ * Unit testing for the loss_binary_cross_entropyl(x1, x2) function.
  *
  * @param long double x1
  *   The first input value.
@@ -68,17 +68,17 @@ static int unit_test_ibinary_cross_entropyf(float x1, float x2, float expected) 
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_ibinary_cross_entropyl(long double x1, long double x2, long double expected) {
-  long double result = ibinary_cross_entropyl(x1, x2);
+static int unit_test_loss_binary_cross_entropyl(long double x1, long double x2, long double expected) {
+  long double result = loss_binary_cross_entropyl(x1, x2);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyl(%Lg, %Lg)", x1, x2);  // A name that is cut still names the function.
+  (void)snprintf(name, sizeof(name), "loss_binary_cross_entropyl(%Lg, %Lg)", x1, x2);  // A name that is cut still names the function.
   // The tolerance matches the family's long double comparison tolerance.
   long double tolerance = 0.0000000000001L;
   return unit_test_valuel(name, result, expected, tolerance);
 }
 
 /**
- * Unit testing for the ibinary_cross_entropy_derivative(x1, x2) function.
+ * Unit testing for the loss_binary_cross_entropy_derivative(x1, x2) function.
  *
  * @param double x1
  *   The first input value.
@@ -90,17 +90,17 @@ static int unit_test_ibinary_cross_entropyl(long double x1, long double x2, long
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_ibinary_cross_entropy_derivative(double x1, double x2, double expected) {
-  double result = ibinary_cross_entropy_derivative(x1, x2);
+static int unit_test_loss_binary_cross_entropy_derivative(double x1, double x2, double expected) {
+  double result = loss_binary_cross_entropy_derivative(x1, x2);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "ibinary_cross_entropy_derivative(%g, %g)", x1, x2);  // A name that is cut still names the function.
+  (void)snprintf(name, sizeof(name), "loss_binary_cross_entropy_derivative(%g, %g)", x1, x2);  // A name that is cut still names the function.
   // The tolerance matches the family's double comparison tolerance.
   double tolerance = 0.0000000000001;
   return unit_test_value(name, result, expected, tolerance);
 }
 
 /**
- * Unit testing for the ibinary_cross_entropyf_derivative(x1, x2) function.
+ * Unit testing for the loss_binary_cross_entropy_derivativef(x1, x2) function.
  *
  * @param float x1
  *   The first input value.
@@ -112,17 +112,17 @@ static int unit_test_ibinary_cross_entropy_derivative(double x1, double x2, doub
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_ibinary_cross_entropyf_derivative(float x1, float x2, float expected) {
-  float result = ibinary_cross_entropyf_derivative(x1, x2);
+static int unit_test_loss_binary_cross_entropy_derivativef(float x1, float x2, float expected) {
+  float result = loss_binary_cross_entropy_derivativef(x1, x2);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyf_derivative(%g, %g)", (double)x1, (double)x2);  // A name that is cut still names the function.
+  (void)snprintf(name, sizeof(name), "loss_binary_cross_entropy_derivativef(%g, %g)", (double)x1, (double)x2);  // A name that is cut still names the function.
   // The tolerance matches the float tolerance of the family's array tests.
   float tolerance = 0.000001f;
   return unit_test_valuef(name, result, expected, tolerance);
 }
 
 /**
- * Unit testing for the ibinary_cross_entropyl_derivative(x1, x2) function.
+ * Unit testing for the loss_binary_cross_entropy_derivativel(x1, x2) function.
  *
  * @param long double x1
  *   The first input value.
@@ -134,10 +134,10 @@ static int unit_test_ibinary_cross_entropyf_derivative(float x1, float x2, float
  * @return int
  *   The constant that represent the test exit status.
  */
-static int unit_test_ibinary_cross_entropyl_derivative(long double x1, long double x2, long double expected) {
-  long double result = ibinary_cross_entropyl_derivative(x1, x2);
+static int unit_test_loss_binary_cross_entropy_derivativel(long double x1, long double x2, long double expected) {
+  long double result = loss_binary_cross_entropy_derivativel(x1, x2);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyl_derivative(%Lg, %Lg)", x1, x2);  // A name that is cut still names the function.
+  (void)snprintf(name, sizeof(name), "loss_binary_cross_entropy_derivativel(%Lg, %Lg)", x1, x2);  // A name that is cut still names the function.
   // The tolerance matches the family's long double comparison tolerance.
   long double tolerance = 0.0000000000001L;
   return unit_test_valuel(name, result, expected, tolerance);
@@ -163,15 +163,15 @@ static int unit_test_binary_cross_entropy_finite_difference_double(double y, dou
   // tolerance, and large enough that the round-off error stays far below it too.
   double step = 0.00001;
   double logit_at_plus_step = logit + step;
-  double loss_at_plus_step = ibinary_cross_entropy(y, logit_at_plus_step);
+  double loss_at_plus_step = loss_binary_cross_entropy(logit_at_plus_step, y);
   double logit_at_minus_step = logit - step;
-  double loss_at_minus_step = ibinary_cross_entropy(y, logit_at_minus_step);
+  double loss_at_minus_step = loss_binary_cross_entropy(logit_at_minus_step, y);
   double loss_difference = loss_at_plus_step - loss_at_minus_step;
   double step_width = 2 * step;
   double difference_quotient = loss_difference / step_width;
-  double derivative = ibinary_cross_entropy_derivative(y, logit);
+  double derivative = loss_binary_cross_entropy_derivative(logit, y);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "ibinary_cross_entropy_derivative finite difference(%g, %g)", y, logit);  // A name that is cut still names the function.
+  (void)snprintf(name, sizeof(name), "loss_binary_cross_entropy_derivative finite difference(%g, %g)", logit, y);  // A name that is cut still names the function.
   // The tolerance leaves a wide margin over the measured finite-difference error.
   double tolerance = 0.000001;
   return unit_test_value(name, difference_quotient, derivative, tolerance);
@@ -194,15 +194,15 @@ static int unit_test_binary_cross_entropy_finite_difference_float(float y, float
   // the step shrinks, and 0.01 keeps both error terms far below the tolerance.
   float step = 0.01f;
   float logit_at_plus_step = logit + step;
-  float loss_at_plus_step = ibinary_cross_entropyf(y, logit_at_plus_step);
+  float loss_at_plus_step = loss_binary_cross_entropyf(logit_at_plus_step, y);
   float logit_at_minus_step = logit - step;
-  float loss_at_minus_step = ibinary_cross_entropyf(y, logit_at_minus_step);
+  float loss_at_minus_step = loss_binary_cross_entropyf(logit_at_minus_step, y);
   float loss_difference = loss_at_plus_step - loss_at_minus_step;
   float step_width = 2 * step;
   float difference_quotient = loss_difference / step_width;
-  float derivative = ibinary_cross_entropyf_derivative(y, logit);
+  float derivative = loss_binary_cross_entropy_derivativef(logit, y);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyf_derivative finite difference(%g, %g)", (double)y, (double)logit);  // A name that is cut still names the function.
+  (void)snprintf(name, sizeof(name), "loss_binary_cross_entropy_derivativef finite difference(%g, %g)", (double)logit, (double)y);  // A name that is cut still names the function.
   float tolerance = 0.001f;
   return unit_test_valuef(name, difference_quotient, derivative, tolerance);
 }
@@ -222,15 +222,15 @@ static int unit_test_binary_cross_entropy_finite_difference_float(float y, float
 static int unit_test_binary_cross_entropy_finite_difference_long_double(long double y, long double logit) {
   long double step = 0.000001L;
   long double logit_at_plus_step = logit + step;
-  long double loss_at_plus_step = ibinary_cross_entropyl(y, logit_at_plus_step);
+  long double loss_at_plus_step = loss_binary_cross_entropyl(logit_at_plus_step, y);
   long double logit_at_minus_step = logit - step;
-  long double loss_at_minus_step = ibinary_cross_entropyl(y, logit_at_minus_step);
+  long double loss_at_minus_step = loss_binary_cross_entropyl(logit_at_minus_step, y);
   long double loss_difference = loss_at_plus_step - loss_at_minus_step;
   long double step_width = 2 * step;
   long double difference_quotient = loss_difference / step_width;
-  long double derivative = ibinary_cross_entropyl_derivative(y, logit);
+  long double derivative = loss_binary_cross_entropy_derivativel(logit, y);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "ibinary_cross_entropyl_derivative finite difference(%Lg, %Lg)", y, logit);  // A name that is cut still names the function.
+  (void)snprintf(name, sizeof(name), "loss_binary_cross_entropy_derivativel finite difference(%Lg, %Lg)", logit, y);  // A name that is cut still names the function.
   long double tolerance = 0.00000001L;
   return unit_test_valuel(name, difference_quotient, derivative, tolerance);
 }
@@ -246,34 +246,34 @@ static int unit_test_binary_cross_entropy_loss_cases(void) {
   // Known answers and large-logit stability cases; every expected value is the
   // closed form named in the row's comment.
   long double inputs[][3] = {
-      // Binary Cross-Entropy(1, 0) = ln 2.
-      {1.0L, 0.0L, 0.6931471805599453094172L},
-      // Binary Cross-Entropy(1, 2) = ln(1 + e^-2).
-      {1.0L, 2.0L, 0.1269280110429724964437L},
-      // Binary Cross-Entropy(0, -2) = ln(1 + e^-2).
-      {0.0L, -2.0L, 0.1269280110429724964437L},
-      // Binary Cross-Entropy(0, 2) = ln(1 + e^2).
-      {0.0L, 2.0L, 2.126928011042972496444L},
-      // Binary Cross-Entropy(1, -1) = ln(1 + e).
-      {1.0L, -1.0L, 1.313261687518222834049L},
-      // Binary Cross-Entropy(1, 1000) = 0: the naive form overflows here.
-      {1.0L, 1000.0L, 0.0L},
-      // Binary Cross-Entropy(0, -1000) = 0.
-      {0.0L, -1000.0L, 0.0L},
-      // Binary Cross-Entropy(1, -1000) = 1000: the naive form overflows here.
-      {1.0L, -1000.0L, 1000.0L},
-      // Binary Cross-Entropy(0, 1000) = 1000: the naive form overflows here.
-      {0.0L, 1000.0L, 1000.0L},
+      // Binary Cross-Entropy(0, 1) = ln 2.
+      {0.0L, 1.0L, 0.6931471805599453094172L},
+      // Binary Cross-Entropy(2, 1) = ln(1 + e^-2).
+      {2.0L, 1.0L, 0.1269280110429724964437L},
+      // Binary Cross-Entropy(-2, 0) = ln(1 + e^-2).
+      {-2.0L, 0.0L, 0.1269280110429724964437L},
+      // Binary Cross-Entropy(2, 0) = ln(1 + e^2).
+      {2.0L, 0.0L, 2.126928011042972496444L},
+      // Binary Cross-Entropy(-1, 1) = ln(1 + e).
+      {-1.0L, 1.0L, 1.313261687518222834049L},
+      // Binary Cross-Entropy(1000, 1) = 0: the naive form overflows here.
+      {1000.0L, 1.0L, 0.0L},
+      // Binary Cross-Entropy(-1000, 0) = 0.
+      {-1000.0L, 0.0L, 0.0L},
+      // Binary Cross-Entropy(-1000, 1) = 1000: the naive form overflows here.
+      {-1000.0L, 1.0L, 1000.0L},
+      // Binary Cross-Entropy(1000, 0) = 1000: the naive form overflows here.
+      {1000.0L, 0.0L, 1000.0L},
   };
   int len = sizeof(inputs) / sizeof(inputs[0]);
   for (int i = 0; i < len; i++) {
-    if (unit_test_ibinary_cross_entropyl(inputs[i][0], inputs[i][1], inputs[i][2]) == EXIT_FAILURE) {
+    if (unit_test_loss_binary_cross_entropyl(inputs[i][0], inputs[i][1], inputs[i][2]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
-    if (unit_test_ibinary_cross_entropyf((float)inputs[i][0], (float)inputs[i][1], (float)inputs[i][2]) == EXIT_FAILURE) {
+    if (unit_test_loss_binary_cross_entropyf((float)inputs[i][0], (float)inputs[i][1], (float)inputs[i][2]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
-    if (unit_test_ibinary_cross_entropy((double)inputs[i][0], (double)inputs[i][1], (double)inputs[i][2]) == EXIT_FAILURE) {
+    if (unit_test_loss_binary_cross_entropy((double)inputs[i][0], (double)inputs[i][1], (double)inputs[i][2]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
   }
@@ -291,36 +291,36 @@ static int unit_test_binary_cross_entropy_derivative_cases(void) {
   // Known answers and large-logit stability cases; every expected value is the
   // closed form named in the row's comment.
   long double inputs[][3] = {
-      // Binary Cross-Entropy'(1, 0) = sigmoid(0) - 1 = -0.5.
-      {1.0L, 0.0L, -0.5L},
+      // Binary Cross-Entropy'(0, 1) = sigmoid(0) - 1 = -0.5.
+      {0.0L, 1.0L, -0.5L},
       // Binary Cross-Entropy'(0, 0) = sigmoid(0) - 0 = 0.5.
       {0.0L, 0.0L, 0.5L},
-      // Binary Cross-Entropy'(0, 1) = sigmoid(1).
-      {0.0L, 1.0L, 0.7310585786300048792512L},
-      // Binary Cross-Entropy'(1, -2) = sigmoid(-2) - 1.
-      {1.0L, -2.0L, -0.8807970779778824440597L},
-      // Binary Cross-Entropy'(1, 2) = sigmoid(2) - 1.
-      {1.0L, 2.0L, -0.1192029220221175559403L},
-      // Binary Cross-Entropy'(0, -1) = sigmoid(-1).
-      {0.0L, -1.0L, 0.2689414213699951207488L},
-      // Binary Cross-Entropy'(1, 1000) = 0: the naive sigmoid overflows here.
-      {1.0L, 1000.0L, 0.0L},
-      // Binary Cross-Entropy'(0, -1000) = 0.
-      {0.0L, -1000.0L, 0.0L},
-      // Binary Cross-Entropy'(0, 1000) = 1.
-      {0.0L, 1000.0L, 1.0L},
-      // Binary Cross-Entropy'(1, -1000) = -1.
-      {1.0L, -1000.0L, -1.0L},
+      // Binary Cross-Entropy'(1, 0) = sigmoid(1).
+      {1.0L, 0.0L, 0.7310585786300048792512L},
+      // Binary Cross-Entropy'(-2, 1) = sigmoid(-2) - 1.
+      {-2.0L, 1.0L, -0.8807970779778824440597L},
+      // Binary Cross-Entropy'(2, 1) = sigmoid(2) - 1.
+      {2.0L, 1.0L, -0.1192029220221175559403L},
+      // Binary Cross-Entropy'(-1, 0) = sigmoid(-1).
+      {-1.0L, 0.0L, 0.2689414213699951207488L},
+      // Binary Cross-Entropy'(1000, 1) = 0: the naive sigmoid overflows here.
+      {1000.0L, 1.0L, 0.0L},
+      // Binary Cross-Entropy'(-1000, 0) = 0.
+      {-1000.0L, 0.0L, 0.0L},
+      // Binary Cross-Entropy'(1000, 0) = 1.
+      {1000.0L, 0.0L, 1.0L},
+      // Binary Cross-Entropy'(-1000, 1) = -1.
+      {-1000.0L, 1.0L, -1.0L},
   };
   int len = sizeof(inputs) / sizeof(inputs[0]);
   for (int i = 0; i < len; i++) {
-    if (unit_test_ibinary_cross_entropyl_derivative(inputs[i][0], inputs[i][1], inputs[i][2]) == EXIT_FAILURE) {
+    if (unit_test_loss_binary_cross_entropy_derivativel(inputs[i][0], inputs[i][1], inputs[i][2]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
-    if (unit_test_ibinary_cross_entropyf_derivative((float)inputs[i][0], (float)inputs[i][1], (float)inputs[i][2]) == EXIT_FAILURE) {
+    if (unit_test_loss_binary_cross_entropy_derivativef((float)inputs[i][0], (float)inputs[i][1], (float)inputs[i][2]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
-    if (unit_test_ibinary_cross_entropy_derivative((double)inputs[i][0], (double)inputs[i][1], (double)inputs[i][2]) == EXIT_FAILURE) {
+    if (unit_test_loss_binary_cross_entropy_derivative((double)inputs[i][0], (double)inputs[i][1], (double)inputs[i][2]) == EXIT_FAILURE) {
       return EXIT_FAILURE;
     }
   }
@@ -376,33 +376,33 @@ static int unit_test_binary_cross_entropy_finite_difference_cases(void) {
  *   The constant that represent the test exit status.
  */
 static int unit_test_binary_cross_entropy_invalid_y_double(void) {
-  printf("ibinary_cross_entropy y outside [0, 1] (double):\n");
+  printf("loss_binary_cross_entropy y outside [0, 1] (double):\n");
   // The loss at y = -0.5 must give NAN.
-  double loss_at_minus_half = ibinary_cross_entropy(-0.5, 0.0);
+  double loss_at_minus_half = loss_binary_cross_entropy(0.0, -0.5);
   int loss_at_minus_half_is_nan = isnan(loss_at_minus_half);
   if (loss_at_minus_half_is_nan == 0) {
-    printf("  ibinary_cross_entropy(-0.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropy(0.0, -0.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The loss at y = 1.5 must give NAN.
-  double loss_at_one_and_a_half = ibinary_cross_entropy(1.5, 0.0);
+  double loss_at_one_and_a_half = loss_binary_cross_entropy(0.0, 1.5);
   int loss_at_one_and_a_half_is_nan = isnan(loss_at_one_and_a_half);
   if (loss_at_one_and_a_half_is_nan == 0) {
-    printf("  ibinary_cross_entropy(1.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropy(0.0, 1.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative at y = -0.5 must give NAN.
-  double derivative_at_minus_half = ibinary_cross_entropy_derivative(-0.5, 0.0);
+  double derivative_at_minus_half = loss_binary_cross_entropy_derivative(0.0, -0.5);
   int derivative_at_minus_half_is_nan = isnan(derivative_at_minus_half);
   if (derivative_at_minus_half_is_nan == 0) {
-    printf("  ibinary_cross_entropy_derivative(-0.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropy_derivative(0.0, -0.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative at y = 1.5 must give NAN.
-  double derivative_at_one_and_a_half = ibinary_cross_entropy_derivative(1.5, 0.0);
+  double derivative_at_one_and_a_half = loss_binary_cross_entropy_derivative(0.0, 1.5);
   int derivative_at_one_and_a_half_is_nan = isnan(derivative_at_one_and_a_half);
   if (derivative_at_one_and_a_half_is_nan == 0) {
-    printf("  ibinary_cross_entropy_derivative(1.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropy_derivative(0.0, 1.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   printf("  All out-of-range y cases: Test Passed\n\n");
@@ -417,33 +417,33 @@ static int unit_test_binary_cross_entropy_invalid_y_double(void) {
  *   The constant that represent the test exit status.
  */
 static int unit_test_binary_cross_entropy_invalid_y_float(void) {
-  printf("ibinary_cross_entropyf y outside [0, 1] (float):\n");
+  printf("loss_binary_cross_entropyf y outside [0, 1] (float):\n");
   // The loss at y = -0.5f must give NAN.
-  float loss_at_minus_half = ibinary_cross_entropyf(-0.5f, 0.0f);
+  float loss_at_minus_half = loss_binary_cross_entropyf(0.0f, -0.5f);
   int loss_at_minus_half_is_nan = isnan(loss_at_minus_half);
   if (loss_at_minus_half_is_nan == 0) {
-    printf("  ibinary_cross_entropyf(-0.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropyf(0.0, -0.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The loss at y = 1.5f must give NAN.
-  float loss_at_one_and_a_half = ibinary_cross_entropyf(1.5f, 0.0f);
+  float loss_at_one_and_a_half = loss_binary_cross_entropyf(0.0f, 1.5f);
   int loss_at_one_and_a_half_is_nan = isnan(loss_at_one_and_a_half);
   if (loss_at_one_and_a_half_is_nan == 0) {
-    printf("  ibinary_cross_entropyf(1.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropyf(0.0, 1.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative at y = -0.5f must give NAN.
-  float derivative_at_minus_half = ibinary_cross_entropyf_derivative(-0.5f, 0.0f);
+  float derivative_at_minus_half = loss_binary_cross_entropy_derivativef(0.0f, -0.5f);
   int derivative_at_minus_half_is_nan = isnan(derivative_at_minus_half);
   if (derivative_at_minus_half_is_nan == 0) {
-    printf("  ibinary_cross_entropyf_derivative(-0.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropy_derivativef(0.0, -0.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative at y = 1.5f must give NAN.
-  float derivative_at_one_and_a_half = ibinary_cross_entropyf_derivative(1.5f, 0.0f);
+  float derivative_at_one_and_a_half = loss_binary_cross_entropy_derivativef(0.0f, 1.5f);
   int derivative_at_one_and_a_half_is_nan = isnan(derivative_at_one_and_a_half);
   if (derivative_at_one_and_a_half_is_nan == 0) {
-    printf("  ibinary_cross_entropyf_derivative(1.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropy_derivativef(0.0, 1.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   printf("  All out-of-range y cases: Test Passed\n\n");
@@ -458,33 +458,33 @@ static int unit_test_binary_cross_entropy_invalid_y_float(void) {
  *   The constant that represent the test exit status.
  */
 static int unit_test_binary_cross_entropy_invalid_y_long_double(void) {
-  printf("ibinary_cross_entropyl y outside [0, 1] (long double):\n");
+  printf("loss_binary_cross_entropyl y outside [0, 1] (long double):\n");
   // The loss at y = -0.5 must give NAN.
-  long double loss_at_minus_half = ibinary_cross_entropyl(-0.5L, 0.0L);
+  long double loss_at_minus_half = loss_binary_cross_entropyl(0.0L, -0.5L);
   int loss_at_minus_half_is_nan = isnan(loss_at_minus_half);
   if (loss_at_minus_half_is_nan == 0) {
-    printf("  ibinary_cross_entropyl(-0.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropyl(0.0, -0.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The loss at y = 1.5 must give NAN.
-  long double loss_at_one_and_a_half = ibinary_cross_entropyl(1.5L, 0.0L);
+  long double loss_at_one_and_a_half = loss_binary_cross_entropyl(0.0L, 1.5L);
   int loss_at_one_and_a_half_is_nan = isnan(loss_at_one_and_a_half);
   if (loss_at_one_and_a_half_is_nan == 0) {
-    printf("  ibinary_cross_entropyl(1.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropyl(0.0, 1.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative at y = -0.5 must give NAN.
-  long double derivative_at_minus_half = ibinary_cross_entropyl_derivative(-0.5L, 0.0L);
+  long double derivative_at_minus_half = loss_binary_cross_entropy_derivativel(0.0L, -0.5L);
   int derivative_at_minus_half_is_nan = isnan(derivative_at_minus_half);
   if (derivative_at_minus_half_is_nan == 0) {
-    printf("  ibinary_cross_entropyl_derivative(-0.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropy_derivativel(0.0, -0.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   // The derivative at y = 1.5 must give NAN.
-  long double derivative_at_one_and_a_half = ibinary_cross_entropyl_derivative(1.5L, 0.0L);
+  long double derivative_at_one_and_a_half = loss_binary_cross_entropy_derivativel(0.0L, 1.5L);
   int derivative_at_one_and_a_half_is_nan = isnan(derivative_at_one_and_a_half);
   if (derivative_at_one_and_a_half_is_nan == 0) {
-    printf("  ibinary_cross_entropyl_derivative(1.5, 0.0): Test Failed\n\n");
+    printf("  loss_binary_cross_entropy_derivativel(0.0, 1.5): Test Failed\n\n");
     return EXIT_FAILURE;
   }
   printf("  All out-of-range y cases: Test Passed\n\n");
