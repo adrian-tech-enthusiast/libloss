@@ -14,7 +14,6 @@
 #include "../include/loss.h"
 #include "softmax_case.h"
 #include "softmax_cross_entropy_unit_tests.h"
-#include "test_precision.h"
 
 /**
  * A number that no result has. It stands in each place that a call mustn't write to.
@@ -209,13 +208,13 @@ static int check_single_class(void) {
 
 /** {@inheritdoc} */
 int run_softmax_cross_entropy_unit_tests(void) {
-  double long_epsilon = long_double_epsilon();
+  double long_epsilon = unit_test_long_double_epsilon();
   // Where a long double keeps no more digits than a double, it has no larger numbers either.
   long double long_largest = (long_epsilon == DBL_EPSILON) ? (long double)DBL_MAX : LDBL_MAX;
   const struct softmax_loss losses[] = {
-    {"loss_softmax_cross_entropy()", "loss_softmax_cross_entropy_derivative()", call_double_loss, DBL_EPSILON, 1e-5, DBL_MAX},
-    {"loss_softmax_cross_entropyf()", "loss_softmax_cross_entropy_derivativef()", call_float_loss, (double)FLT_EPSILON, 1e-2, (long double)FLT_MAX},
-    {"loss_softmax_cross_entropyl()", "loss_softmax_cross_entropy_derivativel()", call_long_double_loss, long_epsilon, 1e-6, long_largest},
+    {"loss_softmax_cross_entropy()", "loss_softmax_cross_entropy_derivative()", call_double_loss, DBL_EPSILON, 1e-4, 1e-9, DBL_MAX},
+    {"loss_softmax_cross_entropyf()", "loss_softmax_cross_entropy_derivativef()", call_float_loss, (double)FLT_EPSILON, 1e-2, 1e-4, (long double)FLT_MAX},
+    {"loss_softmax_cross_entropyl()", "loss_softmax_cross_entropy_derivativel()", call_long_double_loss, long_epsilon, 1e-4, 1e-9, long_largest},
   };
   int failure_count = check_many_classes();
   failure_count += check_likely_class_of_many();

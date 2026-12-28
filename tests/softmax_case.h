@@ -190,12 +190,19 @@ struct softmax_loss {
   double epsilon;
 
   /**
-   * How far a logit moves to find the slope of the loss. A smaller step loses more digits of the
-   * difference, and a larger one leaves the straight line.
+   * How far a logit moves to measure the slope of the loss. A float has fewer digits to lose, so
+   * it needs a longer step.
    *
    * @var double step.
    */
   double step;
+
+  /**
+   * How far the gradient may be from the slope.
+   *
+   * @var double tolerance.
+   */
+  double tolerance;
 
   /**
    * The largest number of the precision.

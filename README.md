@@ -42,10 +42,11 @@ What is different:
 ## Requirements
 
 You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. These
-libraries come first:
+libraries come first, because `loss.h` includes the headers of both:
 
 | Library | Version | What it does here |
 |---|---|---|
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.0.0) or later | tells whether each target is a probability, and adds them up, header only |
 | [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v2.0.0) or later | sigmoid and softmax for the derivatives, header only |
 
 ## Installation
@@ -133,8 +134,8 @@ order, and in each one the loss comes first and its derivative behind it:
 | softmax cross-entropy against a probability for each class | `loss_softmax_cross_entropy_distribution()` | the same two, `activation_weigh()`, and the question whether two arrays overlap |
 
 The last part also calls a step of the one before it,
-`loss_internal_exponential_sum_without_largest()`, and one of the binary cross-entropy,
-`loss_internal_is_probability()`.
+`loss_internal_exponential_sum_without_largest()`. libnum tells both cross-entropies whether a
+target is a probability, and adds up the targets of the last part.
 
 This is the way of `loss_softmax_cross_entropy()`:
 
