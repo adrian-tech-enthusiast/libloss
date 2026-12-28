@@ -2,6 +2,7 @@
  * @file quadratic_unit_tests.h
  * @brief The tests of the quadratic loss.
  */
+
 #ifndef QUADRATIC_UNIT_TESTS_H
 #define QUADRATIC_UNIT_TESTS_H
 

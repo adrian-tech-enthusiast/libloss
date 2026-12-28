@@ -2,6 +2,7 @@
  * @file softmax_cross_entropy_unit_tests.h
  * @brief The tests of the softmax cross-entropy against one class.
  */
+
 #ifndef SOFTMAX_CROSS_ENTROPY_UNIT_TESTS_H
 #define SOFTMAX_CROSS_ENTROPY_UNIT_TESTS_H
 

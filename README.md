@@ -46,7 +46,7 @@ libraries come first, because `loss.h` includes the headers of both:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.0.0) or later | tells whether each target is a probability, and adds them up, header only |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.4.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.4.0) or later | tells whether each target is a probability, and adds them up, header only |
 | [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v2.0.0) or later | sigmoid and softmax for the derivatives, header only |
 
 ## Installation

@@ -132,7 +132,7 @@ int check_softmax_slopes(const struct softmax_loss *loss, const struct softmax_c
   int failure_count = unit_test_report(loss->derivative_name, status == 0, "the loss has a slope for each class");
   for (int i = 0; i < call->count; i++) {
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "%s, %s: the slope at class %d", loss->derivative_name, call->name, i);  // The room is enough for each name.
+    (void)snprintf(name, sizeof(name), "%s, %s: the slope at class %d", loss->derivative_name, call->name, i); // The room is enough for each name.
     failure_count += unit_test_value(name, (double)answer.room[call->output_place + i], slopes[i], loss->tolerance);
   }
   return failure_count;

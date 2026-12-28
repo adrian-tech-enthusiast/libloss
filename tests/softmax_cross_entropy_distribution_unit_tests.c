@@ -170,20 +170,22 @@ static int check_many_classes(void) {
   static float gradient[MANY_CLASSES];
   static float targets[MANY_CLASSES];
   for (int i = 0; i < MANY_CLASSES; i++) {
-    logits[i] = (float)(i % 4) / 8.0f;
-    targets[i] = 0.1f;
+    logits[i] = (float)(i % 4) / 8.0F;
+    targets[i] = 0.1F;
   }
   float loss = loss_softmax_cross_entropy_distributionf(logits, targets, MANY_CLASSES);
   const float *output = loss_softmax_cross_entropy_distribution_derivativef(logits, targets, MANY_CLASSES, gradient);
+
   // Each expected value was calculated with 1,300 digits. Four times the epsilon passes.
-  int failure_count = unit_test_valuef("loss_softmax_cross_entropy_distributionf() of a million classes", loss, 1454656.76f, 1454656.76f * 4 * FLT_EPSILON);
+  int failure_count = unit_test_valuef("loss_softmax_cross_entropy_distributionf() of a million classes", loss, 1454656.76F, 1454656.76F * 4 * FLT_EPSILON);
   failure_count += unit_test_report("loss_softmax_cross_entropy_distribution_derivativef() of a million classes", output == gradient, "gives its output back");
-  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_distribution_derivativef() of a million classes, at the first one", gradient[0], -0.0179009793f, 0.0179009793f * 4 * FLT_EPSILON);
+  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_distribution_derivativef() of a million classes, at the first one", gradient[0], -0.0179009793F, 0.0179009793F * 4 * FLT_EPSILON);
 }
 
 /** {@inheritdoc} */
 int run_softmax_cross_entropy_distribution_unit_tests(void) {
   double long_epsilon = unit_test_long_double_epsilon();
+
   // Where a long double keeps no more digits than a double, it has no larger numbers either.
   long double long_largest = (long_epsilon == DBL_EPSILON) ? (long double)DBL_MAX : LDBL_MAX;
   const struct softmax_loss losses[] = {

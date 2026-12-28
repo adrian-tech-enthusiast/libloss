@@ -2,6 +2,7 @@
  * @file softmax_cross_entropy_distribution_unit_tests.h
  * @brief The tests of the softmax cross-entropy against a probability for each class.
  */
+
 #ifndef SOFTMAX_CROSS_ENTROPY_DISTRIBUTION_UNIT_TESTS_H
 #define SOFTMAX_CROSS_ENTROPY_DISTRIBUTION_UNIT_TESTS_H
 
