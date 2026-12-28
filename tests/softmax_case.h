@@ -243,8 +243,9 @@ int check_softmax_case(const struct softmax_loss *loss, const struct softmax_cas
 int check_softmax_slopes(const struct softmax_loss *loss, const struct softmax_call *call);
 
 /**
- * Check the largest logit that the precision has, beside the smallest one. All of the probability
- * stands at the first class, so the loss and the gradient are 0.
+ * Check the largest logit that the precision has, beside the smallest one. With the target at the
+ * largest, the loss and the gradient are 0. With the target at the smallest, the loss is too
+ * large for the precision, so it is infinite.
  *
  * @param const struct softmax_loss *loss
  *   The loss.

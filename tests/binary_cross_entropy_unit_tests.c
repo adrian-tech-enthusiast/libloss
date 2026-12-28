@@ -9,6 +9,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include <test.h>
 #include "../include/loss.h"
 #include "number_case.h"
 #include "binary_cross_entropy_unit_tests.h"
@@ -52,6 +53,8 @@ static const struct number_case cases[] = {
   {-40.0L, 0.0L, 4.248354255291588986304977843631582181878e-18L, 4.248354255291588977280720904404506371435e-18L, 4},
   {80.0L, 1.0L, 1.804851387845415172312128357350027404884e-35L, -1.804851387845415172312128357350027388596e-35L, 8},
   {-80.0L, 0.0L, 1.804851387845415172312128357350027404884e-35L, 1.804851387845415172312128357350027388596e-35L, 8},
+  {500.0L, 1.0L, 7.124576406741285531549157377122755246928e-218L, -7.124576406741285531549157377122755246928e-218L, 4},
+  {-500.0L, 0.0L, 7.124576406741285531549157377122755246928e-218L, 7.124576406741285531549157377122755246928e-218L, 4},
   {10.0L, 1.0L, 0.00004539889921686464676948782930710559678150L, -0.00004539786870243439450477623276348945509369L, 4},
   {22.1L, 0.9990234375L, 0.02158203150240151065266776045018429723920L, 0.0009765622475984893791855008370101441503048L, 8},
   {-22.1L, 0.0009765625L, 0.02158203150240151065266776045018429723920L, -0.0009765622475984893791855008370101441503048L, 8},
@@ -63,9 +66,34 @@ static const struct number_case cases[] = {
   {-INFINITY, 0.5L, INFINITY, -0.5L, 0},
 };
 
+/**
+ * Check the loss and its derivative where a number has only a few digits left. The table can't
+ * show it: a part of such a result is less than the distance to the next number.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_small_results(void) {
+  double loss = loss_binary_cross_entropy(740.0, 1.0);
+  double derivative = loss_binary_cross_entropy_derivative(740.0, 1.0);
+  float lossf = loss_binary_cross_entropyf(-90.0F, 0.0F);
+  float derivativef = loss_binary_cross_entropy_derivativef(-90.0F, 0.0F);
+
+  // exp(-|logit|) is all of the derivative there, because 1 + exp(-|logit|) is rounded to 1.
+  long double derivativel = loss_binary_cross_entropy_derivativel(11390.0L, 1.0L);
+  long double expected = 0.0L - expl(-11390.0L);
+
+  // The distance between two numbers there is 0x1p-1074, and 0x1p-149 for a float.
+  int failure_count = unit_test_value("loss_binary_cross_entropy(740, 1)", loss, 4.188739880048049e-322, 0x1p-1073);
+  failure_count += unit_test_value("loss_binary_cross_entropy_derivative(740, 1)", derivative, -4.188739880048049e-322, 0x1p-1073);
+  failure_count += unit_test_valuef("loss_binary_cross_entropyf(-90, 0)", lossf, 8.194012623990515e-40F, 0x1p-148F);
+  failure_count += unit_test_valuef("loss_binary_cross_entropy_derivativef(-90, 0)", derivativef, 8.194012623990515e-40F, 0x1p-148F);
+  return failure_count + unit_test_valuel("loss_binary_cross_entropy_derivativel(11390, 1)", derivativel, expected, 0.0L);
+}
+
 /** {@inheritdoc} */
 int run_binary_cross_entropy_unit_tests(void) {
-  int failure_count = 0;
+  int failure_count = check_small_results();
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
     failure_count += check_number_case(&binary_cross_entropy, &cases[i]);
   }

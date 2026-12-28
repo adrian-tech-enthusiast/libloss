@@ -33,9 +33,9 @@ static int check_double_case(const struct number_loss *loss, const struct number
   long double loss_difference = unit_test_tolerance(test->loss, part);
   long double derivative_difference = unit_test_tolerance(test->derivative, part);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "%s(%Lg, %Lg) for a double", loss->name, test->prediction, test->target); // The room is enough for each name.
+  (void)snprintf(name, sizeof(name), "%s(%Lg, %Lg)", loss->name, test->prediction, test->target); // The room is enough for each name.
   int failure_count = unit_test_value(name, result, (double)test->loss, (double)loss_difference);
-  (void)snprintf(name, sizeof(name), "%s_derivative(%Lg, %Lg) for a double", loss->name, test->prediction, test->target); // The same.
+  (void)snprintf(name, sizeof(name), "%s_derivative(%Lg, %Lg)", loss->name, test->prediction, test->target); // The same.
   return failure_count + unit_test_value(name, derivative, (double)test->derivative, (double)derivative_difference);
 }
 
@@ -57,9 +57,9 @@ static int check_float_case(const struct number_loss *loss, const struct number_
   long double loss_difference = unit_test_tolerance(test->loss, part);
   long double derivative_difference = unit_test_tolerance(test->derivative, part);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "%s(%Lg, %Lg) for a float", loss->name, test->prediction, test->target); // The room is enough for each name.
+  (void)snprintf(name, sizeof(name), "%sf(%Lg, %Lg)", loss->name, test->prediction, test->target); // The room is enough for each name.
   int failure_count = unit_test_valuef(name, result, (float)test->loss, (float)loss_difference);
-  (void)snprintf(name, sizeof(name), "%s_derivative(%Lg, %Lg) for a float", loss->name, test->prediction, test->target); // The same.
+  (void)snprintf(name, sizeof(name), "%s_derivativef(%Lg, %Lg)", loss->name, test->prediction, test->target); // The same.
   return failure_count + unit_test_valuef(name, derivative, (float)test->derivative, (float)derivative_difference);
 }
 
@@ -82,9 +82,9 @@ static int check_long_double_case(const struct number_loss *loss, const struct n
   long double loss_difference = unit_test_tolerance(test->loss, part);
   long double derivative_difference = unit_test_tolerance(test->derivative, part);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "%s(%Lg, %Lg) for a long double", loss->name, test->prediction, test->target); // The room is enough for each name.
+  (void)snprintf(name, sizeof(name), "%sl(%Lg, %Lg)", loss->name, test->prediction, test->target); // The room is enough for each name.
   int failure_count = unit_test_valuel(name, result, test->loss, loss_difference);
-  (void)snprintf(name, sizeof(name), "%s_derivative(%Lg, %Lg) for a long double", loss->name, test->prediction, test->target); // The same.
+  (void)snprintf(name, sizeof(name), "%s_derivativel(%Lg, %Lg)", loss->name, test->prediction, test->target); // The same.
   return failure_count + unit_test_valuel(name, derivative, test->derivative, derivative_difference);
 }
 

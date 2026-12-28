@@ -4,6 +4,7 @@
  * against one class, and of the one against a probability for each class.
  */
 
+#include <math.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <test.h>
@@ -141,6 +142,13 @@ int check_softmax_slopes(const struct softmax_loss *loss, const struct softmax_c
 /** {@inheritdoc} */
 int check_largest_logits(const struct softmax_loss *loss) {
   long double largest = loss->largest;
-  const struct softmax_case test = {{"the largest logit and the smallest one", {largest, -largest, 0, 1, 0, 0, 0, 0, 0}, 0, 3, 6, 2, 0}, 0, 0, {0, 0, 0}, 0};
-  return check_softmax_case(loss, &test);
+  const struct softmax_case tests[] = {
+    {{"the largest logit and the smallest one", {largest, -largest, 0, 1, 0, 0, 0, 0, 0}, 0, 3, 6, 2, 0}, 0, 0, {0, 0, 0}, 0},
+    {{"the largest logit and the smallest one, and the target at the smallest", {largest, -largest, 0, 0, 1, 0, 0, 0, 0}, 0, 3, 6, 2, 1}, INFINITY, 0, {1, -1, 0}, 0},
+  };
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {
+    failure_count += check_softmax_case(loss, &tests[i]);
+  }
+  return failure_count;
 }
