@@ -4,7 +4,7 @@
  * against one class, and of the one against a probability for each class.
  */
 
-#include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <test.h>
 #include "softmax_case.h"
@@ -28,12 +28,8 @@
  *   1 when it is; otherwise 0.
  */
 static int is_close(long double result, long double expected, double error) {
-  if (unit_test_is_same_numberl(result, expected)) {
-    return 1;
-  }
-  // For an infinity and for NaN, no comparison below is true.
-  long double difference = fabsl(result - expected);
-  return isfinite(expected) && difference <= fabsl(expected) * (long double)error;
+  long double tolerance = unit_test_tolerance(expected, error);
+  return unit_test_is_closel(result, expected, tolerance);
 }
 
 /**
@@ -77,43 +73,67 @@ int check_softmax_case(const struct softmax_loss *loss, const struct softmax_cas
 }
 
 /**
- * Calculate the slope of a loss between two calls: one with a logit that is a step larger, and one
- * with the same logit a step smaller.
+ * A call whose logits move, to measure the slopes of its loss.
+ */
+struct slope_place {
+
+  /**
+   * The loss.
+   *
+   * @var const struct softmax_loss *loss.
+   */
+  const struct softmax_loss *loss;
+
+  /**
+   * The call as it stands in its case.
+   *
+   * @var const struct softmax_call *call.
+   */
+  const struct softmax_call *call;
+
+  /**
+   * The logits. Each one is moved and put back.
+   *
+   * @var double logits[SOFTMAX_CLASS_COUNT].
+   */
+  double logits[SOFTMAX_CLASS_COUNT];
+};
+
+/**
+ * Calculate the loss for the logits as they stand now.
  *
- * @param const struct softmax_loss *loss
- *   The loss.
- * @param const struct softmax_call *call
- *   The call between the two.
- * @param int class_index
- *   The class of the logit.
+ * @param void *context
+ *   The struct slope_place.
  *
  * @return double
- *   The slope.
+ *   The loss.
  */
-static double slope_at(const struct softmax_loss *loss, const struct softmax_call *call, int class_index) {
-  struct softmax_call above = *call;
-  struct softmax_call below = *call;
-  int place = call->logit_place + class_index;
-  above.room[place] += (long double)loss->step;
-  below.room[place] -= (long double)loss->step;
-  struct softmax_answer answer_above;
-  struct softmax_answer answer_below;
-  loss->run(&above, &answer_above);
-  loss->run(&below, &answer_below);
-  long double difference = answer_above.loss - answer_below.loss;
-  return (double)difference / (2 * loss->step);
+static double calculate_loss(void *context) {
+  const struct slope_place *place = context;
+  struct softmax_call call = *place->call;
+  for (int i = 0; i < call.count; i++) {
+    call.room[call.logit_place + i] = (long double)place->logits[i];
+  }
+  struct softmax_answer answer;
+  place->loss->run(&call, &answer);
+  return (double)answer.loss;
 }
 
 /** {@inheritdoc} */
 int check_softmax_slopes(const struct softmax_loss *loss, const struct softmax_call *call) {
   struct softmax_answer answer;
   loss->run(call, &answer);
-  int failure_count = 0;
+  struct slope_place place = {.loss = loss, .call = call};
   for (int i = 0; i < call->count; i++) {
-    double slope = slope_at(loss, call, i);
+    place.logits[i] = (double)call->room[call->logit_place + i];
+  }
+  double slopes[SOFTMAX_CLASS_COUNT] = {0.0};
+  int status = unit_test_measure_slopes(place.logits, (size_t)call->count, loss->step, calculate_loss, &place, slopes);
+  int failure_count = unit_test_report(loss->derivative_name, status == 0, "the loss has a slope for each class");
+  for (int i = 0; i < call->count; i++) {
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "%s, %s: the slope at class %d", loss->derivative_name, call->name, i);  // The room is enough for each name.
-    failure_count += unit_test_value(name, slope, (double)answer.room[call->output_place + i], loss->step / 10);
+    failure_count += unit_test_value(name, (double)answer.room[call->output_place + i], slopes[i], loss->tolerance);
   }
   return failure_count;
 }

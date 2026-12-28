@@ -14,7 +14,6 @@
 #include "../include/loss.h"
 #include "softmax_case.h"
 #include "softmax_cross_entropy_distribution_unit_tests.h"
-#include "test_precision.h"
 
 /**
  * A number that no result has. It stands in each place that a call mustn't write to.
@@ -43,6 +42,7 @@ static const struct softmax_case cases[] = {
   {{"no place for the gradient", {1.0L, 2.0L, 3.0L, 0.2L, 0.3L, 0.5L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, MISSING, 3, 0}, 1.107605964444380304482919904545070451473L, 1, {0.0L, 0.0L, 0.0L}, 8},
   {{"a count of 0", {1.0L, 2.0L, 3.0L, 0.2L, 0.3L, 0.5L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 6, 0, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
   {{"a count of -1", {1.0L, 2.0L, 3.0L, 0.2L, 0.3L, 0.5L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 6, -1, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
+  {{"a count of -1, and only probabilities up to the end of the room", {1.0L, 0.5L, 0.0L, 0.0L, 0.0L, 0.0L, 0.2L, 0.3L, 0.5L}, 0, 6, 3, -1, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
   {{"a target below 0, in the first place", {1.0L, 2.0L, 3.0L, -0.1L, 0.3L, 0.5L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 6, 3, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
   {{"a target below 0, in the second place", {1.0L, 2.0L, 3.0L, 0.2L, -0.1L, 0.5L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 6, 3, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
   {{"a target below 0, in the last place", {1.0L, 2.0L, 3.0L, 0.2L, 0.3L, -0.1L, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, 3, 6, 3, 0}, NAN, 1, {0.0L, 0.0L, 0.0L}, 0},
@@ -183,13 +183,13 @@ static int check_many_classes(void) {
 
 /** {@inheritdoc} */
 int run_softmax_cross_entropy_distribution_unit_tests(void) {
-  double long_epsilon = long_double_epsilon();
+  double long_epsilon = unit_test_long_double_epsilon();
   // Where a long double keeps no more digits than a double, it has no larger numbers either.
   long double long_largest = (long_epsilon == DBL_EPSILON) ? (long double)DBL_MAX : LDBL_MAX;
   const struct softmax_loss losses[] = {
-    {"loss_softmax_cross_entropy_distribution()", "loss_softmax_cross_entropy_distribution_derivative()", call_double_loss, DBL_EPSILON, 1e-5, DBL_MAX},
-    {"loss_softmax_cross_entropy_distributionf()", "loss_softmax_cross_entropy_distribution_derivativef()", call_float_loss, (double)FLT_EPSILON, 1e-2, (long double)FLT_MAX},
-    {"loss_softmax_cross_entropy_distributionl()", "loss_softmax_cross_entropy_distribution_derivativel()", call_long_double_loss, long_epsilon, 1e-6, long_largest},
+    {"loss_softmax_cross_entropy_distribution()", "loss_softmax_cross_entropy_distribution_derivative()", call_double_loss, DBL_EPSILON, 1e-4, 1e-9, DBL_MAX},
+    {"loss_softmax_cross_entropy_distributionf()", "loss_softmax_cross_entropy_distribution_derivativef()", call_float_loss, (double)FLT_EPSILON, 1e-2, 1e-4, (long double)FLT_MAX},
+    {"loss_softmax_cross_entropy_distributionl()", "loss_softmax_cross_entropy_distribution_derivativel()", call_long_double_loss, long_epsilon, 1e-4, 1e-9, long_largest},
   };
   int failure_count = check_many_classes();
   for (size_t i = 0; i < sizeof(losses) / sizeof(losses[0]); i++) {

@@ -5,38 +5,15 @@
  */
 
 #include <float.h>
-#include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <test.h>
 #include "number_case.h"
-#include "test_precision.h"
 
 /**
  * The room for a check's name: the name of a function, its two inputs and the precision.
  */
 #define NAME_SIZE 128
-
-/**
- * Give the largest difference that passes: a part of the expected result, however small that is.
- *
- * @param long double expected
- *   The expected result.
- * @param int epsilon_count
- *   The part, counted in the epsilon of the precision.
- * @param double epsilon
- *   This epsilon.
- *
- * @return long double
- *   The difference.
- */
-static long double allowed_difference(long double expected, int epsilon_count, double epsilon) {
-  // For an infinity and for NaN, the product below would be NaN.
-  if (epsilon_count == 0) {
-    return 0.0L;
-  }
-  double part = epsilon * epsilon_count;
-  return fabsl(expected) * (long double)part;
-}
 
 /**
  * Compare the results of the functions for double with one case.
@@ -52,8 +29,9 @@ static long double allowed_difference(long double expected, int epsilon_count, d
 static int check_double_case(const struct number_loss *loss, const struct number_case *test) {
   double result = loss->loss((double)test->prediction, (double)test->target);
   double derivative = loss->derivative((double)test->prediction, (double)test->target);
-  long double loss_difference = allowed_difference(test->loss, test->epsilon_count, DBL_EPSILON);
-  long double derivative_difference = allowed_difference(test->derivative, test->epsilon_count, DBL_EPSILON);
+  double part = DBL_EPSILON * test->epsilon_count;
+  long double loss_difference = unit_test_tolerance(test->loss, part);
+  long double derivative_difference = unit_test_tolerance(test->derivative, part);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%s(%Lg, %Lg) for a double", loss->name, test->prediction, test->target);  // The room is enough for each name.
   int failure_count = unit_test_value(name, result, (double)test->loss, (double)loss_difference);
@@ -75,8 +53,9 @@ static int check_double_case(const struct number_loss *loss, const struct number
 static int check_float_case(const struct number_loss *loss, const struct number_case *test) {
   float result = loss->lossf((float)test->prediction, (float)test->target);
   float derivative = loss->derivativef((float)test->prediction, (float)test->target);
-  long double loss_difference = allowed_difference(test->loss, test->epsilon_count, (double)FLT_EPSILON);
-  long double derivative_difference = allowed_difference(test->derivative, test->epsilon_count, (double)FLT_EPSILON);
+  double part = (double)FLT_EPSILON * test->epsilon_count;
+  long double loss_difference = unit_test_tolerance(test->loss, part);
+  long double derivative_difference = unit_test_tolerance(test->derivative, part);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%s(%Lg, %Lg) for a float", loss->name, test->prediction, test->target);  // The room is enough for each name.
   int failure_count = unit_test_valuef(name, result, (float)test->loss, (float)loss_difference);
@@ -96,11 +75,12 @@ static int check_float_case(const struct number_loss *loss, const struct number_
  *   The number of failures.
  */
 static int check_long_double_case(const struct number_loss *loss, const struct number_case *test) {
-  double epsilon = long_double_epsilon();
+  double epsilon = unit_test_long_double_epsilon();
   long double result = loss->lossl(test->prediction, test->target);
   long double derivative = loss->derivativel(test->prediction, test->target);
-  long double loss_difference = allowed_difference(test->loss, test->epsilon_count, epsilon);
-  long double derivative_difference = allowed_difference(test->derivative, test->epsilon_count, epsilon);
+  double part = epsilon * test->epsilon_count;
+  long double loss_difference = unit_test_tolerance(test->loss, part);
+  long double derivative_difference = unit_test_tolerance(test->derivative, part);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%s(%Lg, %Lg) for a long double", loss->name, test->prediction, test->target);  // The room is enough for each name.
   int failure_count = unit_test_valuel(name, result, test->loss, loss_difference);
@@ -116,81 +96,136 @@ int check_number_case(const struct number_loss *loss, const struct number_case *
 }
 
 /**
- * Compare the derivative for double with the slope of the loss.
- *
- * @param const struct number_loss *loss
- *   The loss.
- * @param double prediction
- *   The prediction.
- * @param double target
- *   The right answer.
- *
- * @return int
- *   The number of failures.
+ * A loss, and the two numbers at which its slope is measured.
  */
-static int check_double_slope(const struct number_loss *loss, double prediction, double target) {
-  // A smaller step loses more digits of the difference, and a larger one leaves the straight line.
-  double step = 1e-5;
-  double above = loss->loss(prediction + step, target);
-  double below = loss->loss(prediction - step, target);
-  double slope = (above - below) / (2 * step);
-  double derivative = loss->derivative(prediction, target);
-  char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "the slope of %s(%g, %g) for a double", loss->name, prediction, target);  // The room is enough for each name.
-  return unit_test_value(name, slope, derivative, step / 10);
+struct slope_place {
+
+  /**
+   * The loss.
+   *
+   * @var const struct number_loss *loss.
+   */
+  const struct number_loss *loss;
+
+  /**
+   * The prediction, which moves.
+   *
+   * @var double prediction.
+   */
+  double prediction;
+
+  /**
+   * The right answer.
+   *
+   * @var double target.
+   */
+  double target;
+};
+
+/**
+ * Calculate the loss for double.
+ *
+ * @param void *context
+ *   The struct slope_place.
+ *
+ * @return double
+ *   The loss.
+ */
+static double calculate_double_loss(void *context) {
+  const struct slope_place *place = context;
+  return place->loss->loss(place->prediction, place->target);
 }
 
 /**
- * Compare the derivative for float with the slope of the loss.
+ * Calculate the loss for float.
  *
- * @param const struct number_loss *loss
+ * @param void *context
+ *   The struct slope_place.
+ *
+ * @return double
  *   The loss.
- * @param float prediction
- *   The prediction.
- * @param float target
- *   The right answer.
- *
- * @return int
- *   The number of failures.
  */
-static int check_float_slope(const struct number_loss *loss, float prediction, float target) {
-  float step = 1e-2f;
-  float above = loss->lossf(prediction + step, target);
-  float below = loss->lossf(prediction - step, target);
-  float slope = (above - below) / (2 * step);
-  float derivative = loss->derivativef(prediction, target);
-  char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "the slope of %s(%g, %g) for a float", loss->name, (double)prediction, (double)target);  // The room is enough for each name.
-  return unit_test_valuef(name, slope, derivative, step / 10);
+static double calculate_float_loss(void *context) {
+  const struct slope_place *place = context;
+  float loss = place->loss->lossf((float)place->prediction, (float)place->target);
+  return (double)loss;
 }
 
 /**
- * Compare the derivative for long double with the slope of the loss.
+ * Calculate the loss for long double.
  *
- * @param const struct number_loss *loss
+ * @param void *context
+ *   The struct slope_place.
+ *
+ * @return double
  *   The loss.
- * @param long double prediction
- *   The prediction.
- * @param long double target
- *   The right answer.
- *
- * @return int
- *   The number of failures.
  */
-static int check_long_double_slope(const struct number_loss *loss, long double prediction, long double target) {
-  long double step = 1e-6L;
-  long double above = loss->lossl(prediction + step, target);
-  long double below = loss->lossl(prediction - step, target);
-  long double slope = (above - below) / (2 * step);
-  long double derivative = loss->derivativel(prediction, target);
-  char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "the slope of %s(%Lg, %Lg) for a long double", loss->name, prediction, target);  // The room is enough for each name.
-  return unit_test_valuel(name, slope, derivative, step / 10);
+static double calculate_long_double_loss(void *context) {
+  const struct slope_place *place = context;
+  long double loss = place->loss->lossl((long double)place->prediction, (long double)place->target);
+  return (double)loss;
 }
+
+/**
+ * The derivative in one precision, and how its slope is measured.
+ */
+struct slope_check {
+
+  /**
+   * The name of the precision.
+   *
+   * @var const char *precision.
+   */
+  const char *precision;
+
+  /**
+   * The function that calculates the loss.
+   *
+   * @var unit_test_loss_function calculate_loss.
+   */
+  unit_test_loss_function calculate_loss;
+
+  /**
+   * The derivative.
+   *
+   * @var double derivative.
+   */
+  double derivative;
+
+  /**
+   * How far the prediction moves. A float has fewer digits to lose, so it needs a longer step.
+   *
+   * @var double step.
+   */
+  double step;
+
+  /**
+   * How far the derivative may be from the slope.
+   *
+   * @var double tolerance.
+   */
+  double tolerance;
+};
 
 /** {@inheritdoc} */
 int check_number_slope(const struct number_loss *loss, double prediction, double target) {
-  int failure_count = check_double_slope(loss, prediction, target);
-  failure_count += check_float_slope(loss, (float)prediction, (float)target);
-  return failure_count + check_long_double_slope(loss, (long double)prediction, (long double)target);
+  struct slope_place place = {.loss = loss, .prediction = prediction, .target = target};
+  double derivative = loss->derivative(prediction, target);
+  float derivativef = loss->derivativef((float)prediction, (float)target);
+  long double derivativel = loss->derivativel((long double)prediction, (long double)target);
+  const struct slope_check checks[] = {
+    {"double", calculate_double_loss, derivative, 1e-4, 1e-9},
+    {"float", calculate_float_loss, (double)derivativef, 1e-2, 1e-4},
+    {"long double", calculate_long_double_loss, (double)derivativel, 1e-4, 1e-9},
+  };
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(checks) / sizeof(checks[0]); i++) {
+    double slope = 0.0;
+    int status = unit_test_measure_slopes(&place.prediction, 1, checks[i].step, checks[i].calculate_loss, &place, &slope);
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "the slope of %s(%g, %g) for a %s", loss->name, prediction, target, checks[i].precision);  // The room is enough for each name.
+    failure_count += unit_test_report(name, status == 0, "can be measured");
+    failure_count += unit_test_value(name, checks[i].derivative, slope, checks[i].tolerance);
+  }
+  return failure_count;
 }

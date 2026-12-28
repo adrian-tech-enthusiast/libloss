@@ -35,6 +35,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <activation.h>
+#include <num.h>
 
 /**
  * What libloss assumes about the machine. A compiler that has it otherwise
@@ -189,19 +190,6 @@ static inline long double loss_quadratic_derivativel(long double prediction, lon
  */
 
 /**
- * Tell whether a target is a probability; a step of both cross-entropies.
- *
- * @param double target
- *   The target.
- *
- * @return int
- *   1 when it is in the range [0, 1]; otherwise 0, also for NaN.
- */
-static inline int loss_internal_is_probability(double target) {
-  return target >= 0 && target <= 1;
-}
-
-/**
  * Give the probability that a target gives to the class that the logit speaks against; a step
  * of the binary cross-entropy.
  *
@@ -229,7 +217,7 @@ static inline double loss_internal_missed_probability(double logit, double targe
  *   The loss; NAN for a target outside the range [0, 1].
  */
 static inline double loss_binary_cross_entropy(double logit, double target) {
-  if (!loss_internal_is_probability(target)) {
+  if (!num_is_probability(target)) {
     return NAN;
   }
   double absolute_logit = fabs(logit);
@@ -253,7 +241,7 @@ static inline double loss_binary_cross_entropy(double logit, double target) {
  *   The derivative; NAN for a target outside the range [0, 1].
  */
 static inline double loss_binary_cross_entropy_derivative(double logit, double target) {
-  if (!loss_internal_is_probability(target)) {
+  if (!num_is_probability(target)) {
     return NAN;
   }
   double absolute_logit = fabs(logit);
@@ -264,19 +252,6 @@ static inline double loss_binary_cross_entropy_derivative(double logit, double t
     return missed_probability - missed_prediction;
   }
   return missed_prediction - missed_probability;
-}
-
-/**
- * Tell whether a target is a probability; a step of both cross-entropies.
- *
- * @param float target
- *   The target.
- *
- * @return int
- *   1 when it is in the range [0, 1]; otherwise 0, also for NaN.
- */
-static inline int loss_internal_is_probabilityf(float target) {
-  return target >= 0 && target <= 1;
 }
 
 /**
@@ -307,7 +282,7 @@ static inline float loss_internal_missed_probabilityf(float logit, float target)
  *   The loss; NAN for a target outside the range [0, 1].
  */
 static inline float loss_binary_cross_entropyf(float logit, float target) {
-  if (!loss_internal_is_probabilityf(target)) {
+  if (!num_is_probabilityf(target)) {
     return NAN;
   }
   float absolute_logit = fabsf(logit);
@@ -331,7 +306,7 @@ static inline float loss_binary_cross_entropyf(float logit, float target) {
  *   The derivative; NAN for a target outside the range [0, 1].
  */
 static inline float loss_binary_cross_entropy_derivativef(float logit, float target) {
-  if (!loss_internal_is_probabilityf(target)) {
+  if (!num_is_probabilityf(target)) {
     return NAN;
   }
   float absolute_logit = fabsf(logit);
@@ -342,19 +317,6 @@ static inline float loss_binary_cross_entropy_derivativef(float logit, float tar
     return missed_probability - missed_prediction;
   }
   return missed_prediction - missed_probability;
-}
-
-/**
- * Tell whether a target is a probability; a step of both cross-entropies.
- *
- * @param long double target
- *   The target.
- *
- * @return int
- *   1 when it is in the range [0, 1]; otherwise 0, also for NaN.
- */
-static inline int loss_internal_is_probabilityl(long double target) {
-  return target >= 0 && target <= 1;
 }
 
 /**
@@ -385,7 +347,7 @@ static inline long double loss_internal_missed_probabilityl(long double logit, l
  *   The loss; NAN for a target outside the range [0, 1].
  */
 static inline long double loss_binary_cross_entropyl(long double logit, long double target) {
-  if (!loss_internal_is_probabilityl(target)) {
+  if (!num_is_probabilityl(target)) {
     return NAN;
   }
   long double absolute_logit = fabsl(logit);
@@ -409,7 +371,7 @@ static inline long double loss_binary_cross_entropyl(long double logit, long dou
  *   The derivative; NAN for a target outside the range [0, 1].
  */
 static inline long double loss_binary_cross_entropy_derivativel(long double logit, long double target) {
-  if (!loss_internal_is_probabilityl(target)) {
+  if (!num_is_probabilityl(target)) {
     return NAN;
   }
   long double absolute_logit = fabsl(logit);
@@ -858,26 +820,6 @@ static inline long double* loss_softmax_cross_entropy_derivativel(const long dou
  */
 
 /**
- * Tell whether each target is a probability; a step of the two functions below.
- *
- * @param const double *targets
- *   The targets.
- * @param int count
- *   How many there are.
- *
- * @return int
- *   1 when each one is in the range [0, 1]; 0 when one is outside, or NaN.
- */
-static inline int loss_internal_are_probabilities(const double *targets, int count) {
-  for (int i = 0; i < count; i++) {
-    if (!loss_internal_is_probability(targets[i])) {
-      return 0;
-    }
-  }
-  return 1;
-}
-
-/**
  * Calculate the softmax cross-entropy loss against a target distribution, as a double.
  *
  * @param const double *logits
@@ -896,7 +838,7 @@ static inline double loss_softmax_cross_entropy_distribution(const double *logit
   if (logits == NULL || targets == NULL || count < 1) {
     return NAN;
   }
-  if (!loss_internal_are_probabilities(targets, count)) {
+  if (!num_are_probabilities(targets, (size_t)count)) {
     return NAN;
   }
   double largest = activation_largest_score(logits, count);
@@ -911,25 +853,6 @@ static inline double loss_softmax_cross_entropy_distribution(const double *logit
     loss += activation_weigh(log_sum + distance, targets[i]);
   }
   return loss;
-}
-
-/**
- * Add up the targets; a step of the derivative below.
- *
- * @param const double *targets
- *   The targets.
- * @param int count
- *   How many there are.
- *
- * @return double
- *   The sum.
- */
-static inline double loss_internal_target_sum(const double *targets, int count) {
-  double sum = 0;
-  for (int i = 0; i < count; i++) {
-    sum += targets[i];
-  }
-  return sum;
 }
 
 /**
@@ -955,10 +878,10 @@ static inline double loss_internal_target_sum(const double *targets, int count) 
  *   written then.
  */
 static inline double* loss_softmax_cross_entropy_distribution_derivative(const double *logits, const double *targets, int count, double *output) {
-  if (targets == NULL || output == NULL) {
+  if (targets == NULL || output == NULL || count < 1) {
     return NULL;
   }
-  if (!loss_internal_are_probabilities(targets, count)) {
+  if (!num_are_probabilities(targets, (size_t)count)) {
     return NULL;
   }
   // The targets are read after the softmax is written.
@@ -970,32 +893,12 @@ static inline double* loss_softmax_cross_entropy_distribution_derivative(const d
   if (gradient == NULL) {
     return NULL;
   }
-  double target_sum = loss_internal_target_sum(targets, count);
+  double target_sum = num_sum(targets, (size_t)count);
   for (int i = 0; i < count; i++) {
     double scaled_probability = target_sum * gradient[i];
     gradient[i] = scaled_probability - targets[i];
   }
   return gradient;
-}
-
-/**
- * Tell whether each target is a probability; a step of the two functions below.
- *
- * @param const float *targets
- *   The targets.
- * @param int count
- *   How many there are.
- *
- * @return int
- *   1 when each one is in the range [0, 1]; 0 when one is outside, or NaN.
- */
-static inline int loss_internal_are_probabilitiesf(const float *targets, int count) {
-  for (int i = 0; i < count; i++) {
-    if (!loss_internal_is_probabilityf(targets[i])) {
-      return 0;
-    }
-  }
-  return 1;
 }
 
 /**
@@ -1017,7 +920,7 @@ static inline float loss_softmax_cross_entropy_distributionf(const float *logits
   if (logits == NULL || targets == NULL || count < 1) {
     return NAN;
   }
-  if (!loss_internal_are_probabilitiesf(targets, count)) {
+  if (!num_are_probabilitiesf(targets, (size_t)count)) {
     return NAN;
   }
   float largest = activation_largest_scoref(logits, count);
@@ -1032,26 +935,6 @@ static inline float loss_softmax_cross_entropy_distributionf(const float *logits
     loss += activation_weigh(log_sum + distance, (double)targets[i]);
   }
   return (float)loss;
-}
-
-/**
- * Add up the targets; a step of the derivative below.
- *
- * @param const float *targets
- *   The targets.
- * @param int count
- *   How many there are.
- *
- * @return double
- *   The sum.
- */
-static inline double loss_internal_target_sumf(const float *targets, int count) {
-  // A float would lose too much of the sum for a million classes.
-  double sum = 0;
-  for (int i = 0; i < count; i++) {
-    sum += (double)targets[i];
-  }
-  return sum;
 }
 
 /**
@@ -1077,10 +960,10 @@ static inline double loss_internal_target_sumf(const float *targets, int count) 
  *   written then.
  */
 static inline float* loss_softmax_cross_entropy_distribution_derivativef(const float *logits, const float *targets, int count, float *output) {
-  if (targets == NULL || output == NULL) {
+  if (targets == NULL || output == NULL || count < 1) {
     return NULL;
   }
-  if (!loss_internal_are_probabilitiesf(targets, count)) {
+  if (!num_are_probabilitiesf(targets, (size_t)count)) {
     return NULL;
   }
   // The targets are read after the softmax is written.
@@ -1092,32 +975,12 @@ static inline float* loss_softmax_cross_entropy_distribution_derivativef(const f
   if (gradient == NULL) {
     return NULL;
   }
-  double target_sum = loss_internal_target_sumf(targets, count);
+  double target_sum = num_sumf(targets, (size_t)count);
   for (int i = 0; i < count; i++) {
     double scaled_probability = target_sum * (double)gradient[i];
     gradient[i] = (float)(scaled_probability - (double)targets[i]);
   }
   return gradient;
-}
-
-/**
- * Tell whether each target is a probability; a step of the two functions below.
- *
- * @param const long double *targets
- *   The targets.
- * @param int count
- *   How many there are.
- *
- * @return int
- *   1 when each one is in the range [0, 1]; 0 when one is outside, or NaN.
- */
-static inline int loss_internal_are_probabilitiesl(const long double *targets, int count) {
-  for (int i = 0; i < count; i++) {
-    if (!loss_internal_is_probabilityl(targets[i])) {
-      return 0;
-    }
-  }
-  return 1;
 }
 
 /**
@@ -1139,7 +1002,7 @@ static inline long double loss_softmax_cross_entropy_distributionl(const long do
   if (logits == NULL || targets == NULL || count < 1) {
     return NAN;
   }
-  if (!loss_internal_are_probabilitiesl(targets, count)) {
+  if (!num_are_probabilitiesl(targets, (size_t)count)) {
     return NAN;
   }
   long double largest = activation_largest_scorel(logits, count);
@@ -1157,25 +1020,6 @@ static inline long double loss_softmax_cross_entropy_distributionl(const long do
     loss += activation_weighl(log_sum + distance, targets[i]);
   }
   return loss;
-}
-
-/**
- * Add up the targets; a step of the derivative below.
- *
- * @param const long double *targets
- *   The targets.
- * @param int count
- *   How many there are.
- *
- * @return long double
- *   The sum.
- */
-static inline long double loss_internal_target_suml(const long double *targets, int count) {
-  long double sum = 0;
-  for (int i = 0; i < count; i++) {
-    sum += targets[i];
-  }
-  return sum;
 }
 
 /**
@@ -1201,10 +1045,10 @@ static inline long double loss_internal_target_suml(const long double *targets, 
  *   written then.
  */
 static inline long double* loss_softmax_cross_entropy_distribution_derivativel(const long double *logits, const long double *targets, int count, long double *output) {
-  if (targets == NULL || output == NULL) {
+  if (targets == NULL || output == NULL || count < 1) {
     return NULL;
   }
-  if (!loss_internal_are_probabilitiesl(targets, count)) {
+  if (!num_are_probabilitiesl(targets, (size_t)count)) {
     return NULL;
   }
   // The targets are read after the softmax is written.
@@ -1216,7 +1060,7 @@ static inline long double* loss_softmax_cross_entropy_distribution_derivativel(c
   if (gradient == NULL) {
     return NULL;
   }
-  long double target_sum = loss_internal_target_suml(targets, count);
+  long double target_sum = num_suml(targets, (size_t)count);
   for (int i = 0; i < count; i++) {
     long double scaled_probability = target_sum * gradient[i];
     gradient[i] = scaled_probability - targets[i];
