@@ -4,7 +4,6 @@
  * against one class, and of the one against a probability for each class.
  */
 
-#include <stddef.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdio.h>

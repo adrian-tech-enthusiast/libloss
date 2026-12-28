@@ -178,7 +178,7 @@ static inline long double loss_quadratic_derivativel(long double prediction, lon
  * Here it has another one, for two reasons. For a logit above 0, the first two terms are nearly
  * equal when the target is close to 1, and their difference has few digits. It is the same as
  * (1 - target) * logit, where 1 - target is exact for such a target. And for an infinite logit,
- * the difference is infinity less infinity, which has no answer.
+ * it can be infinity less infinity, or infinity times 0, which have no answer.
  *
  * A logit above 0 speaks for class 1, and any other one for class 0. With w, the probability
  * that the target gives to the other class, which is 1 - target or target:
