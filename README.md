@@ -15,8 +15,10 @@ library is one header.
 - **Three precisions:** each function comes for `double`, for `float` with the suffix `f`, and for
   `long double` with the suffix `l`.
 - **Finite for large scores:** both cross-entropies are computed from the logits, not from
-  probabilities, so a large logit doesn't give an infinity.
+  probabilities. So a loss is only infinite when it doesn't fit into its type.
 - **All digits for a sure prediction:** a loss or a gradient that is close to 0 isn't rounded to 0.
+  Only the gradient against a row of probabilities is a difference, which can be 0 there. For one
+  right class, `loss_softmax_cross_entropy_derivative()` has all digits.
 - **Nothing to link:** no library file, no global state, no allocation.
 
 ## Standards and papers
@@ -46,8 +48,8 @@ libraries come first, because `loss.h` includes the headers of both:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.5.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.5.0) or later | tells whether each target is a probability, and adds them up, header only |
-| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [2.0.1](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v2.0.1) or later | sigmoid and softmax for the derivatives, header only |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.6.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.6.0) or later | small questions about numbers and arrays, such as whether each target is a probability, header only |
+| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [3.0.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v3.0.0) or later | sigmoid and softmax for the derivatives, header only |
 
 ## Installation
 
@@ -120,7 +122,7 @@ Each has its derivative under the same name with `_derivative` behind it, and th
 precision comes last: `loss_quadratic_derivativef()`. The two for softmax write the gradient into an
 `output` array, which is their last parameter.
 
-The prediction comes first in each function, and the right answer second. The functions whose names
+The prediction comes before the right answer in each function. The functions whose names
 begin with `loss_internal_` are steps of others, and can change in each version.
 
 ## How it is built
@@ -128,16 +130,15 @@ begin with `loss_internal_` are steps of others, and can change in each version.
 The library is one header, so a program installs it by copying one file. It has four parts, in this
 order, and in each one the loss comes first and its derivative behind it:
 
-| Part | Its functions | What it takes from libactivation |
-|---|---|---|
-| quadratic loss | `loss_quadratic()` | nothing |
-| binary cross-entropy | `loss_binary_cross_entropy()` | the sigmoid for the derivative, and `activation_weigh()`, where a weight of 0 gives 0 also for an infinity |
-| softmax cross-entropy against one class | `loss_softmax_cross_entropy()` | the largest score, and softmax for the derivative |
-| softmax cross-entropy against a probability for each class | `loss_softmax_cross_entropy_distribution()` | the same two, `activation_weigh()`, and the question whether two arrays overlap |
+| Part | Its functions | What it takes from libactivation | What it takes from libnum |
+|---|---|---|---|
+| quadratic loss | `loss_quadratic()` | nothing | nothing |
+| binary cross-entropy | `loss_binary_cross_entropy()` | the sigmoid for the derivative | whether the target is a probability, and `num_weigh()`, where a weight of 0 gives 0 also for an infinity |
+| softmax cross-entropy against one class | `loss_softmax_cross_entropy()` | softmax for the derivative | the largest logit |
+| softmax cross-entropy against a probability for each class | `loss_softmax_cross_entropy_distribution()` | softmax for the derivative | the largest logit, whether the targets are probabilities, their sum, `num_weigh()`, and whether two arrays overlap |
 
 The last part also calls a step of the one before it,
-`loss_internal_exponential_sum_without_largest()`. libnum tells both cross-entropies whether a
-target is a probability, and adds up the targets of the last part.
+`loss_internal_exponential_sum_without_largest()`.
 
 This is the way of `loss_softmax_cross_entropy()`:
 
