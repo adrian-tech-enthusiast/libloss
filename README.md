@@ -68,17 +68,19 @@ sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/$
 The quadratic loss of one prediction, and the loss of a classifier with three classes:
 
 ```c
-#include <loss.h>
 #include <stdio.h>
+#include <loss.h>
 
 int main(void) {
   // The prediction is 0.9, and the right answer 1.
-  printf("quadratic loss: %f\n", loss_quadratic(0.9, 1.0));
+  double quadratic_loss = loss_quadratic(0.9, 1.0);
+  printf("quadratic loss: %f\n", quadratic_loss);
 
   // The scores of three classes; the right one is class 2.
   const double logits[] = {1.0, 2.0, 3.0};
   double gradient[3];
-  printf("cross-entropy:  %f\n", loss_softmax_cross_entropy(logits, 3, 2));
+  double class_loss = loss_softmax_cross_entropy(logits, 3, 2);
+  printf("cross-entropy:  %f\n", class_loss);
   if (loss_softmax_cross_entropy_derivative(logits, 3, 2, gradient) == NULL) {
     return 1;
   }
