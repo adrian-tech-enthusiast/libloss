@@ -46,18 +46,18 @@ libraries come first, because `loss.h` includes the headers of both:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.4.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.4.0) or later | tells whether each target is a probability, and adds them up, header only |
-| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v2.0.0) or later | sigmoid and softmax for the derivatives, header only |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.5.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.5.0) or later | tells whether each target is a probability, and adds them up, header only |
+| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [2.0.1](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v2.0.1) or later | sigmoid and softmax for the derivatives, header only |
 
 ## Installation
 
 The library is one header, `loss.h`: each function is `static inline`, so there is nothing to link.
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libloss/releases). These commands install
-version 2.1.0:
+version 2.1.1:
 
 ```bash
-VERSION=v2.1.0
+VERSION=v2.1.1
 sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/$VERSION/include/loss.h -o /usr/local/include/loss.h
 ```
 
