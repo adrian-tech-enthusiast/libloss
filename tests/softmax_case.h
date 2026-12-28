@@ -3,6 +3,7 @@
  * @brief A softmax loss and its derivative, checked in one precision; for the tests of the loss
  * against one class, and of the one against a probability for each class.
  */
+
 #ifndef SOFTMAX_CASE_H
 #define SOFTMAX_CASE_H
 

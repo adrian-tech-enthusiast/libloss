@@ -27,6 +27,7 @@
  *   Goodfellow, I., Bengio, Y. and Courville, A. (2016). Deep Learning. MIT Press,
  *   section 6.2.2.
  */
+
 #ifndef LOSS_H
 #define LOSS_H
 
@@ -108,7 +109,7 @@ static inline double loss_quadratic_derivative(double prediction, double target)
  */
 static inline float loss_quadraticf(float prediction, float target) {
   float difference = target - prediction;
-  return 0.5f * difference * difference;
+  return 0.5F * difference * difference;
 }
 
 /**
@@ -223,6 +224,7 @@ static inline double loss_binary_cross_entropy(double logit, double target) {
   double absolute_logit = fabs(logit);
   double missed_probability = loss_internal_missed_probability(logit, target);
   double linear_term = activation_weigh(absolute_logit, missed_probability);
+
   // This exponential is at most 1. log1p() keeps the digits of a tiny one.
   double exponential = exp(-absolute_logit);
   return linear_term + log1p(exponential);
@@ -246,6 +248,7 @@ static inline double loss_binary_cross_entropy_derivative(double logit, double t
   }
   double absolute_logit = fabs(logit);
   double missed_probability = loss_internal_missed_probability(logit, target);
+
   // What the prediction gives to the same class. For a sure one, sigmoid(logit) - 1 is 0.
   double missed_prediction = activation_sigmoid(-absolute_logit);
   if (logit > 0) {
@@ -288,6 +291,7 @@ static inline float loss_binary_cross_entropyf(float logit, float target) {
   float absolute_logit = fabsf(logit);
   float missed_probability = loss_internal_missed_probabilityf(logit, target);
   float linear_term = activation_weighf(absolute_logit, missed_probability);
+
   // This exponential is at most 1. log1pf() keeps the digits of a tiny one.
   float exponential = expf(-absolute_logit);
   return linear_term + log1pf(exponential);
@@ -311,6 +315,7 @@ static inline float loss_binary_cross_entropy_derivativef(float logit, float tar
   }
   float absolute_logit = fabsf(logit);
   float missed_probability = loss_internal_missed_probabilityf(logit, target);
+
   // What the prediction gives to the same class. For a sure one, sigmoid(logit) - 1 is 0.
   float missed_prediction = activation_sigmoidf(-absolute_logit);
   if (logit > 0) {
@@ -353,6 +358,7 @@ static inline long double loss_binary_cross_entropyl(long double logit, long dou
   long double absolute_logit = fabsl(logit);
   long double missed_probability = loss_internal_missed_probabilityl(logit, target);
   long double linear_term = activation_weighl(absolute_logit, missed_probability);
+
   // This exponential is at most 1. log1pl() keeps the digits of a tiny one.
   long double exponential = expl(-absolute_logit);
   return linear_term + log1pl(exponential);
@@ -376,6 +382,7 @@ static inline long double loss_binary_cross_entropy_derivativel(long double logi
   }
   long double absolute_logit = fabsl(logit);
   long double missed_probability = loss_internal_missed_probabilityl(logit, target);
+
   // What the prediction gives to the same class. For a sure one, sigmoid(logit) - 1 is 0.
   long double missed_prediction = activation_sigmoidl(-absolute_logit);
   if (logit > 0) {
@@ -442,6 +449,7 @@ static inline double loss_internal_exponential_sum_without_largest(const double 
       sum += exp(logits[i] - largest);
     }
   }
+
   // Of several largest ones, only one is left out.
   return sum + (largest_count - 1);
 }
@@ -529,6 +537,7 @@ static inline double* loss_softmax_cross_entropy_derivative(const double *logits
   if (gradient == NULL) {
     return NULL;
   }
+
   // The probability of the target less 1 is the one of all others, with the other sign. A minus in
   // place of the 0 would give -0 for a single class.
   double other_probability = loss_internal_probability_without_target(gradient, count, target_class);
@@ -556,6 +565,7 @@ static inline double* loss_softmax_cross_entropy_derivative(const double *logits
  */
 static inline double loss_internal_exponential_sum_without_largestf(const float *logits, int count, float largest) {
   int largest_count = 0;
+
   // A float would lose too much of the sum for a million classes.
   double sum = 0;
   for (int i = 0; i < count; i++) {
@@ -565,6 +575,7 @@ static inline double loss_internal_exponential_sum_without_largestf(const float 
       sum += (double)expf(logits[i] - largest);
     }
   }
+
   // Of several largest ones, only one is left out.
   return sum + (largest_count - 1);
 }
@@ -613,9 +624,10 @@ static inline float loss_softmax_cross_entropyf(const float *logits, int count, 
  */
 static inline double loss_internal_probability_without_targetf(const float *probabilities, int count, int target_class) {
   // Only a probability close to 1 loses digits in this difference. The others need no sum.
-  if (probabilities[target_class] < 0.5f) {
+  if (probabilities[target_class] < 0.5F) {
     return 1 - (double)probabilities[target_class];
   }
+
   // A float would lose too much of the sum for a million classes.
   double sum = 0;
   for (int i = 0; i < count; i++) {
@@ -654,6 +666,7 @@ static inline float* loss_softmax_cross_entropy_derivativef(const float *logits,
   if (gradient == NULL) {
     return NULL;
   }
+
   // The probability of the target less 1 is the one of all others, with the other sign. A minus in
   // place of the 0 would give -0 for a single class.
   double other_probability = loss_internal_probability_without_targetf(gradient, count, target_class);
@@ -689,6 +702,7 @@ static inline long double loss_internal_exponential_sum_without_largestl(const l
       sum += expl(logits[i] - largest);
     }
   }
+
   // Of several largest ones, only one is left out.
   return sum + (largest_count - 1);
 }
@@ -713,9 +727,10 @@ static inline long double loss_softmax_cross_entropyl(const long double *logits,
     return NAN;
   }
   long double largest = activation_largest_scorel(logits, count);
+
   // Only a finite number less itself is 0. isfinite() would take an infinity for a finite
   // number under Valgrind, which has no long double of its own.
-  int is_finite = largest - largest == 0;
+  int is_finite = (largest - largest == 0);
   if (is_finite == 0) {
     return NAN;
   }
@@ -779,6 +794,7 @@ static inline long double* loss_softmax_cross_entropy_derivativel(const long dou
   if (gradient == NULL) {
     return NULL;
   }
+
   // The probability of the target less 1 is the one of all others, with the other sign. A minus in
   // place of the 0 would give -0 for a single class.
   long double other_probability = loss_internal_probability_without_targetl(gradient, count, target_class);
@@ -884,10 +900,12 @@ static inline double* loss_softmax_cross_entropy_distribution_derivative(const d
   if (!num_are_probabilities(targets, (size_t)count)) {
     return NULL;
   }
+
   // The targets are read after the softmax is written.
   if (output == targets || activation_arrays_are_shifted(targets, output, count)) {
     return NULL;
   }
+
   // The softmax asks for all the rest.
   double *gradient = activation_softmax(logits, output, count);
   if (gradient == NULL) {
@@ -966,10 +984,12 @@ static inline float* loss_softmax_cross_entropy_distribution_derivativef(const f
   if (!num_are_probabilitiesf(targets, (size_t)count)) {
     return NULL;
   }
+
   // The targets are read after the softmax is written.
   if (output == targets || activation_arrays_are_shiftedf(targets, output, count)) {
     return NULL;
   }
+
   // The softmax asks for all the rest.
   float *gradient = activation_softmaxf(logits, output, count);
   if (gradient == NULL) {
@@ -1006,9 +1026,10 @@ static inline long double loss_softmax_cross_entropy_distributionl(const long do
     return NAN;
   }
   long double largest = activation_largest_scorel(logits, count);
+
   // Only a finite number less itself is 0. isfinite() would take an infinity for a finite
   // number under Valgrind, which has no long double of its own.
-  int is_finite = largest - largest == 0;
+  int is_finite = (largest - largest == 0);
   if (is_finite == 0) {
     return NAN;
   }
@@ -1051,10 +1072,12 @@ static inline long double* loss_softmax_cross_entropy_distribution_derivativel(c
   if (!num_are_probabilitiesl(targets, (size_t)count)) {
     return NULL;
   }
+
   // The targets are read after the softmax is written.
   if (output == targets || activation_arrays_are_shiftedl(targets, output, count)) {
     return NULL;
   }
+
   // The softmax asks for all the rest.
   long double *gradient = activation_softmaxl(logits, output, count);
   if (gradient == NULL) {

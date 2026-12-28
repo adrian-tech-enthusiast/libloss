@@ -2,6 +2,7 @@
  * @file binary_cross_entropy_unit_tests.h
  * @brief The tests of the binary cross-entropy.
  */
+
 #ifndef BINARY_CROSS_ENTROPY_UNIT_TESTS_H
 #define BINARY_CROSS_ENTROPY_UNIT_TESTS_H
 

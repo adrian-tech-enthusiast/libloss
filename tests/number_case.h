@@ -3,6 +3,7 @@
  * @brief A loss of two numbers and its derivative, checked in the three precisions; for the tests
  * of the quadratic loss and of the binary cross-entropy.
  */
+
 #ifndef NUMBER_CASE_H
 #define NUMBER_CASE_H
 

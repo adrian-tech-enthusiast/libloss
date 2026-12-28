@@ -156,14 +156,15 @@ static int check_many_classes(void) {
   static float logits[MANY_CLASSES];
   static float gradient[MANY_CLASSES];
   for (int i = 0; i < MANY_CLASSES; i++) {
-    logits[i] = (float)(i % 4) / 8.0f;
+    logits[i] = (float)(i % 4) / 8.0F;
   }
   float loss = loss_softmax_cross_entropyf(logits, MANY_CLASSES, 0);
   const float *output = loss_softmax_cross_entropy_derivativef(logits, MANY_CLASSES, 0, gradient);
+
   // Each expected value was calculated with 1,300 digits. Four times the epsilon passes.
-  int failure_count = unit_test_valuef("loss_softmax_cross_entropyf() of a million classes", loss, 14.0601877f, 14.0601877f * 4 * FLT_EPSILON);
+  int failure_count = unit_test_valuef("loss_softmax_cross_entropyf() of a million classes", loss, 14.0601877F, 14.0601877F * 4 * FLT_EPSILON);
   failure_count += unit_test_report("loss_softmax_cross_entropy_derivativef() of a million classes", output == gradient, "gives its output back");
-  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_derivativef() of a million classes, at the first one", gradient[0], -0.999999217f, 0.999999217f * 4 * FLT_EPSILON);
+  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_derivativef() of a million classes, at the first one", gradient[0], -0.999999217F, 0.999999217F * 4 * FLT_EPSILON);
 }
 
 /**
@@ -177,14 +178,15 @@ static int check_likely_class_of_many(void) {
   static float logits[MANY_CLASSES];
   static float gradient[MANY_CLASSES];
   int target_class = MANY_CLASSES / 2;
-  logits[target_class] = 15.0f;
+  logits[target_class] = 15.0F;
   float loss = loss_softmax_cross_entropyf(logits, MANY_CLASSES, target_class);
   const float *output = loss_softmax_cross_entropy_derivativef(logits, MANY_CLASSES, target_class, gradient);
+
   // Each expected value was calculated with 1,300 digits. Four times the epsilon passes.
-  int failure_count = unit_test_valuef("loss_softmax_cross_entropyf() of a million classes, a likely one", loss, 0.278208484f, 0.278208484f * 4 * FLT_EPSILON);
+  int failure_count = unit_test_valuef("loss_softmax_cross_entropyf() of a million classes, a likely one", loss, 0.278208484F, 0.278208484F * 4 * FLT_EPSILON);
   failure_count += unit_test_report("loss_softmax_cross_entropy_derivativef() of a million classes, a likely one", output == gradient, "gives its output back");
-  failure_count += unit_test_valuef("loss_softmax_cross_entropy_derivativef() of a million classes, at the likely one", gradient[target_class], -0.242861046f, 0.242861046f * 4 * FLT_EPSILON);
-  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_derivativef() of a million classes, beside the likely one", gradient[0], 2.31610563e-7f, 2.31610563e-7f * 4 * FLT_EPSILON);
+  failure_count += unit_test_valuef("loss_softmax_cross_entropy_derivativef() of a million classes, at the likely one", gradient[target_class], -0.242861046F, 0.242861046F * 4 * FLT_EPSILON);
+  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_derivativef() of a million classes, beside the likely one", gradient[0], 2.31610563e-7F, 2.31610563e-7F * 4 * FLT_EPSILON);
 }
 
 /**
@@ -209,6 +211,7 @@ static int check_single_class(void) {
 /** {@inheritdoc} */
 int run_softmax_cross_entropy_unit_tests(void) {
   double long_epsilon = unit_test_long_double_epsilon();
+
   // Where a long double keeps no more digits than a double, it has no larger numbers either.
   long double long_largest = (long_epsilon == DBL_EPSILON) ? (long double)DBL_MAX : LDBL_MAX;
   const struct softmax_loss losses[] = {
