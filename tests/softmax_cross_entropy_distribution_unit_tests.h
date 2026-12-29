@@ -7,7 +7,8 @@
 #define SOFTMAX_CROSS_ENTROPY_DISTRIBUTION_UNIT_TESTS_H
 
 /**
- * Test the softmax cross-entropy against a probability for each class and its derivative, in the three precisions.
+ * Test the softmax cross-entropy against a probability for each class and its derivative, in the
+ * three precisions.
  *
  * @return int
  *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.

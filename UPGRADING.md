@@ -1,0 +1,33 @@
+# Upgrading libloss
+
+What a program has to change for each new major version of libloss, with the newest first.
+
+## From version 1 to version 2
+
+Every function begins with the name of the library now, and the prediction comes first. **In the
+first two rows, the arguments change their places.** Both are numbers of one type, so the compiler
+can't notice a call that gets only the new name: its derivative then has the wrong sign, and a
+training goes away from the right answer.
+
+| Version 1 | Version 2 |
+|---|---|
+| `iquadratic_loss(y, y_hat)` | `loss_quadratic(prediction, target)`, where `y_hat` is the prediction |
+| `ibinary_cross_entropy(y, logit)` | `loss_binary_cross_entropy(logit, target)` |
+| `isoftmax_cross_entropy(logits, len, target)` | `loss_softmax_cross_entropy(logits, count, target_class)`, in the same order |
+| `isoftmax_cross_entropy_distribution(logits, targets, len)` | `loss_softmax_cross_entropy_distribution(logits, targets, count)`, in the same order |
+| `iquadratic_lossf_derivative()`, with the suffix in the middle | `loss_quadratic_derivativef()`, and so on for each `f` and `l` |
+
+Some calls answer otherwise now. The first three rows change what a training sees:
+
+| Call | Version 1 | Version 2 |
+|---|---|---|
+| a prediction that is sure and right, such as the logits 40 and 0 for the first class | a loss of 0, and 0 as the gradient of this class | 4.2e-18 and -4.2e-18, with all their digits |
+| `loss_binary_cross_entropy()` with a target close to 0 or 1 | wrong by more than half of its value in the worst case | right |
+| the softmax losses of many classes for `float` | wrong by 0.01 % for a million, and by up to 16 % for 30 million | right |
+| `loss_binary_cross_entropy()` with an infinite logit | NaN | 0 when the logit is right, otherwise infinity |
+| a gradient for a logit that is NaN or +infinity, or for logits that are all -infinity | an array of NaN | NULL, and nothing is written |
+| a gradient that overlaps the targets, or a part of the logits | wrong numbers | NULL, and nothing is written |
+| targets that are all 0, with logits that are no numbers | a loss of 0 | NaN |
+
+So look for NULL when you ask for a gradient. All other results can differ in their last digits, so
+a training that starts again from the same numbers doesn't end with the same bits.

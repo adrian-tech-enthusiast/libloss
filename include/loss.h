@@ -166,7 +166,8 @@ static inline long double loss_quadratic_derivativel(long double prediction, lon
  * It is the loss of binary classification problems trained on logits.
  *
  * 1. Definition:
- *    loss_binary_cross_entropy(logit, target) = -[target * log(sigmoid(logit)) + (1 - target) * log(1 - sigmoid(logit))]
+ *    loss_binary_cross_entropy(logit, target)
+ *      = -[target * log(sigmoid(logit)) + (1 - target) * log(1 - sigmoid(logit))]
  *
  * 2. The derivative of the binary cross-entropy loss with respect to the logit is:
  *    loss_binary_cross_entropy_derivative(logit, target) = sigmoid(logit) - target
@@ -411,7 +412,8 @@ static inline long double loss_binary_cross_entropy_derivativel(long double logi
  *    loss_softmax_cross_entropy(logits, count, target_class) = -log(softmax(logits)[target_class])
  *
  * 2. The derivative of the softmax cross-entropy loss with respect to the logits is:
- *    loss_softmax_cross_entropy_derivative(logits, count, target_class, output) = softmax(logits) - onehot(target_class)
+ *    loss_softmax_cross_entropy_derivative(logits, count, target_class, output)
+ *      = softmax(logits) - onehot(target_class)
  *
  * Both are calculated in another form, which keeps the digits of a small result. With m,
  * the largest logit, and the sum of exp(logits[j] - m) over all classes but the one of m:
@@ -839,10 +841,12 @@ static inline long double* loss_softmax_cross_entropy_derivativel(const long dou
  * form is the special case of a row with a single 1.
  *
  * 1. Definition:
- *    loss_softmax_cross_entropy_distribution(logits, targets, count) = -sum_i targets[i] * log(softmax(logits)[i])
+ *    loss_softmax_cross_entropy_distribution(logits, targets, count)
+ *      = -sum_i targets[i] * log(softmax(logits)[i])
  *
  * 2. The derivative of the loss with respect to the logits is:
- *    loss_softmax_cross_entropy_distribution_derivative(logits, targets, count, output)[i] = S * softmax(logits)[i] - targets[i]
+ *    loss_softmax_cross_entropy_distribution_derivative(logits, targets, count, output)[i]
+ *      = S * softmax(logits)[i] - targets[i]
  *    with S the sum of the targets.
  *
  * The loss of each class is calculated as in the part above, so it keeps the digits of a small
