@@ -48,8 +48,8 @@ libraries come first, because `loss.h` includes the headers of both:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.6.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.6.0) or later | small questions about numbers and arrays, such as whether each target is a probability, header only |
-| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [3.0.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v3.0.0) or later | sigmoid and softmax for the derivatives, header only |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.8.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.8.1) or later | small questions about numbers and arrays, such as whether each target is a probability, header only |
+| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [3.0.1](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v3.0.1) or later | sigmoid and softmax for the derivatives, header only |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -59,10 +59,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 The library is one header, `loss.h`: each function is `static inline`, so there is nothing to link.
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libloss/releases). These commands install
-version 2.2.0:
+version 2.2.1:
 
 ```bash
-VERSION=v2.2.0
+VERSION=v2.2.1
 sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/$VERSION/include/loss.h -o /usr/local/include/loss.h
 ```
 
