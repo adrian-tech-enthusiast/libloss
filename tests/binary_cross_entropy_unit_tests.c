@@ -20,7 +20,8 @@
 static const struct number_loss binary_cross_entropy = {"loss_binary_cross_entropy", loss_binary_cross_entropy, loss_binary_cross_entropyf, loss_binary_cross_entropyl, loss_binary_cross_entropy_derivative, loss_binary_cross_entropy_derivativef, loss_binary_cross_entropy_derivativel};
 
 /**
- * Logits and targets, with the loss and its derivative. Both are NaN for a target that is no probability.
+ * Logits and targets, with the loss and its derivative. Both are NaN for a target that is no
+ * probability.
  */
 static const struct number_case cases[] = {
   {0.0L, 1.0L, 0.6931471805599453094172321214581765680755L, -0.5L, 4},
