@@ -346,14 +346,14 @@ int run_squared_error_unit_tests(void) {
   // Where a long double keeps no more digits than a double, it has no larger numbers either.
   long double long_largest = (long_epsilon == DBL_EPSILON) ? (long double)DBL_MAX : LDBL_MAX;
   const struct array_loss halves[] = {
-    {"loss_half_squared_error_sum()", "loss_half_squared_error_sum_with_gradient()", call_double_half, DBL_EPSILON, 1e-4, 1e-9, DBL_MAX},
-    {"loss_half_squared_error_sumf()", "loss_half_squared_error_sum_with_gradientf()", call_float_half, (double)FLT_EPSILON, 1e-2, 1e-4, (long double)FLT_MAX},
-    {"loss_half_squared_error_suml()", "loss_half_squared_error_sum_with_gradientl()", call_long_double_half, long_epsilon, 1e-4, 1e-9, long_largest},
+    {"loss_half_squared_error_sum()", "loss_half_squared_error_sum_with_gradient()", call_double_half, DBL_EPSILON, 2e-3, 1e-11, DBL_MAX},
+    {"loss_half_squared_error_sumf()", "loss_half_squared_error_sum_with_gradientf()", call_float_half, (double)FLT_EPSILON, 0.05, 1e-4, (long double)FLT_MAX},
+    {"loss_half_squared_error_suml()", "loss_half_squared_error_sum_with_gradientl()", call_long_double_half, long_epsilon, 2e-3, 1e-11, long_largest},
   };
   const struct array_loss means[] = {
-    {"loss_mean_squared_error()", "loss_mean_squared_error_with_gradient()", call_double_mean, DBL_EPSILON, 1e-4, 1e-9, DBL_MAX},
-    {"loss_mean_squared_errorf()", "loss_mean_squared_error_with_gradientf()", call_float_mean, (double)FLT_EPSILON, 1e-2, 1e-4, (long double)FLT_MAX},
-    {"loss_mean_squared_errorl()", "loss_mean_squared_error_with_gradientl()", call_long_double_mean, long_epsilon, 1e-4, 1e-9, long_largest},
+    {"loss_mean_squared_error()", "loss_mean_squared_error_with_gradient()", call_double_mean, DBL_EPSILON, 2e-3, 1e-11, DBL_MAX},
+    {"loss_mean_squared_errorf()", "loss_mean_squared_error_with_gradientf()", call_float_mean, (double)FLT_EPSILON, 0.05, 1e-4, (long double)FLT_MAX},
+    {"loss_mean_squared_errorl()", "loss_mean_squared_error_with_gradientl()", call_long_double_mean, long_epsilon, 2e-3, 1e-11, long_largest},
   };
   int failure_count = check_many_predictions();
   failure_count += check_missing_place();

@@ -2,3 +2,6 @@
 libnum next public
 libactivation next public
 libtest v3.4.0 public tests
+liballocator next public tests
+libparameter next public tests
+libgradientcheck next public tests

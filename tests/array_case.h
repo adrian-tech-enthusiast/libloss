@@ -240,11 +240,11 @@ struct array_loss {
   double step;
 
   /**
-   * How far the gradient may be from the slope.
+   * How far the gradient may be from the slopes, as a part of the largest slope.
    *
-   * @var double tolerance.
+   * @var double error_limit.
    */
-  double tolerance;
+  double error_limit;
 
   /**
    * The largest number of the precision.
@@ -270,9 +270,8 @@ struct array_loss {
 int check_array_case(const struct array_loss *loss, const struct array_case *test);
 
 /**
- * Compare each number of the gradient with the slope of the loss between two predictions that are
- * close together. A formula that is wrong shows here, also when the expected values come from
- * the same formula.
+ * Compare the gradient with the slopes of the loss, which are measured around each prediction. A
+ * formula that is wrong shows here, also when the expected values come from the same formula.
  *
  * @param const struct array_loss *loss
  *   The loss.
