@@ -337,21 +337,6 @@ static inline double loss_internal_sum_class_lossesf(float largest, const float 
 }
 
 /**
- * Write NaN in the place of each derivative, for numbers without an answer. So no old one stays
- * there.
- *
- * @param float *gradient_out
- *   Receives the NaN.
- * @param size_t count
- *   How many derivatives there are.
- */
-static inline void loss_internal_fill_with_nanf(float *gradient_out, size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    gradient_out[i] = (float)NAN;
-  }
-}
-
-/**
  * Tell whether the loss of a row can be calculated: the arrays are there, and the gradient shares
  * nothing with the targets, and all or nothing with the logits.
  *
@@ -437,6 +422,50 @@ static inline void loss_internal_subtract_targetsf(const float *targets, float *
 }
 
 /**
+ * Write the loss of a row against a target distribution, and its gradient. The caller has looked at
+ * the arrays already.
+ *
+ * The loss and the softmax both say whether the logits have an answer. Each of them is asked, so a
+ * refusal of one alone is no answer either.
+ *
+ * @param const float *logits
+ *   The logits.
+ * @param const float *targets
+ *   The target of each class.
+ * @param float *gradient_out
+ *   Receives the derivative with respect to each logit.
+ * @param size_t count
+ *   How many classes there are.
+ * @param float *loss_out
+ *   Receives the loss. It stays as it is after a refusal.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when there is no class.
+ *   LOSS_NO_PROBABILITY when a target is outside the range [0, 1] or NaN. The gradient is NaN then.
+ *   LOSS_NOT_FINITE when the logits have no answer. The gradient is NaN then.
+ */
+static inline enum loss_status loss_internal_write_loss_and_gradientf(const float *logits, const float *targets, float *gradient_out, size_t count, float *loss_out) {
+  // The loss is first, because the gradient may be written over the logits.
+  float loss;
+  enum loss_status status = loss_softmax_cross_entropy_distributionf(logits, targets, count, &loss);
+  if (status == LOSS_BAD_ARGUMENT) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  if (status == LOSS_NO_PROBABILITY) {
+    num_fillf((float)NAN, gradient_out, count);
+    return LOSS_NO_PROBABILITY;
+  }
+  if (activation_softmaxf(logits, gradient_out, count) != ACTIVATION_OK) {
+    num_fillf((float)NAN, gradient_out, count);
+    return LOSS_NOT_FINITE;
+  }
+  loss_internal_subtract_targetsf(targets, gradient_out, count);
+  *loss_out = loss;
+  return status;
+}
+
+/**
  * Calculate the softmax cross-entropy loss against a target distribution, and its gradient.
  *
  * For a row with a single 1, loss_softmax_cross_entropy_with_gradientf() gives a gradient with all
@@ -474,15 +503,7 @@ static inline enum loss_status loss_softmax_cross_entropy_distribution_with_grad
     return LOSS_BAD_ARGUMENT;
   }
 
-  // The loss is first, because the gradient may be written over the logits.
-  enum loss_status status = loss_softmax_cross_entropy_distributionf(logits, targets, count, loss_out);
-  if (status == LOSS_NO_PROBABILITY) {
-    loss_internal_fill_with_nanf(gradient_out, count);
-    return status;
-  }
-  (void)activation_softmaxf(logits, gradient_out, count); // It refuses what is refused above.
-  loss_internal_subtract_targetsf(targets, gradient_out, count);
-  return status;
+  return loss_internal_write_loss_and_gradientf(logits, targets, gradient_out, count, loss_out);
 }
 
 #endif // LOSS_FLOAT_H
