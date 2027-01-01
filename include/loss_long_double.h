@@ -1,0 +1,448 @@
+/*
+  +----------------------------------------------------------------------+
+  | Copyright 2024-2026 Adrián Morelos                                   |
+  +----------------------------------------------------------------------+
+  | This source file is subject to the Apache License 2.0 that is        |
+  | bundled with this package in the file LICENSE, and is available      |
+  | through the World Wide Web at                                        |
+  | <https://www.apache.org/licenses/LICENSE-2.0>.                       |
+  |                                                                      |
+  | SPDX-License-Identifier: Apache-2.0                                  |
+  +----------------------------------------------------------------------+
+  | Author: Adrián Morelos <https://github.com/adrian-tech-enthusiast>   |
+  +----------------------------------------------------------------------+
+*/
+
+/**
+ * @file loss_long_double.h
+ * @brief The functions of loss.h for long doubles.
+ *
+ * Each function does what the one without the suffix l does, and that one says more about it. The
+ * formulas and their sources stand there too.
+ */
+
+#ifndef LOSS_LONG_DOUBLE_H
+#define LOSS_LONG_DOUBLE_H
+
+#include <math.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <activation_long_double.h>
+#include <num_long_double.h>
+#include "loss_status_codes.h"
+
+/**
+ * Calculate the quadratic loss of one prediction.
+ *
+ * @param long double prediction
+ *   The prediction.
+ * @param long double target
+ *   The right answer.
+ *
+ * @return long double
+ *   The quadratic loss.
+ */
+static inline long double loss_quadraticl(long double prediction, long double target) {
+  long double difference = target - prediction;
+  return 0.5L * difference * difference;
+}
+
+/**
+ * Calculate the derivative of the quadratic loss with respect to the prediction.
+ *
+ * @param long double prediction
+ *   The prediction.
+ * @param long double target
+ *   The right answer.
+ *
+ * @return long double
+ *   The derivative.
+ */
+static inline long double loss_quadratic_derivativel(long double prediction, long double target) {
+  return prediction - target;
+}
+
+/**
+ * Give the probability that a target gives to the class that the logit speaks against; a step
+ * of the binary cross-entropy.
+ *
+ * @param long double logit
+ *   The logit.
+ * @param long double target
+ *   The probability of class 1.
+ *
+ * @return long double
+ *   1 - target for a logit above 0, otherwise the target.
+ */
+static inline long double loss_internal_missed_probabilityl(long double logit, long double target) {
+  return (logit > 0) ? 1 - target : target;
+}
+
+/**
+ * Calculate the binary cross-entropy loss.
+ *
+ * @param long double logit
+ *   The prediction: the raw score before the sigmoid.
+ * @param long double target
+ *   The right answer: the probability of class 1, in the range [0, 1].
+ *
+ * @return long double
+ *   The loss; NaN for a target outside the range [0, 1].
+ */
+static inline long double loss_binary_cross_entropyl(long double logit, long double target) {
+  if (!num_is_probabilityl(target)) {
+    return (long double)NAN;
+  }
+  long double absolute_logit = fabsl(logit);
+  long double missed_probability = loss_internal_missed_probabilityl(logit, target);
+  long double linear_term = num_weighl(absolute_logit, missed_probability);
+
+  // This exponential is at most 1. log1pl() keeps the digits of a tiny one.
+  long double exponential = expl(-absolute_logit);
+  return linear_term + log1pl(exponential);
+}
+
+/**
+ * Calculate the derivative of the binary cross-entropy loss with respect to the logit.
+ *
+ * @param long double logit
+ *   The prediction: the raw score before the sigmoid.
+ * @param long double target
+ *   The right answer: the probability of class 1, in the range [0, 1].
+ *
+ * @return long double
+ *   The derivative; NaN for a target outside the range [0, 1].
+ */
+static inline long double loss_binary_cross_entropy_derivativel(long double logit, long double target) {
+  if (!num_is_probabilityl(target)) {
+    return (long double)NAN;
+  }
+  long double absolute_logit = fabsl(logit);
+  long double missed_probability = loss_internal_missed_probabilityl(logit, target);
+
+  // What the prediction gives to the same class. For a sure one, sigmoid(logit) - 1 is 0.
+  long double missed_prediction = activation_sigmoidl(-absolute_logit);
+  return (logit > 0) ? missed_probability - missed_prediction : missed_prediction - missed_probability;
+}
+
+/**
+ * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
+ * an infinity of a long double for a finite number under Valgrind, which has no long double of its
+ * own.
+ *
+ * @param long double x
+ *   The number.
+ *
+ * @return bool
+ *   true when it is; otherwise false, also for NaN.
+ */
+static inline bool loss_internal_is_finitel(long double x) {
+  return x - x == 0;
+}
+
+/**
+ * Add up the exponentials of some logits, each less the largest one, and leave out the one of the
+ * largest itself; a step of the two softmax losses.
+ *
+ * Without that difference, expl() overflows for a large logit. With it, no exponential is
+ * above 1, and the loss stays the same: Deep Learning, equation 6.33. The one that is left out
+ * is 1, and the loss adds it with log1pl(). So a sum that is far below 1 keeps its digits.
+ *
+ * @param long double largest
+ *   The largest logit, which is finite.
+ * @param const long double *logits
+ *   The logits.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return long double
+ *   The sum.
+ */
+static inline long double loss_internal_exponential_sum_without_largestl(long double largest, const long double *logits, size_t count) {
+  size_t largest_count = 0;
+  long double sum = 0;
+  for (size_t i = 0; i < count; i++) {
+    if (logits[i] == largest) {
+      largest_count++;
+    } else {
+      sum += expl(logits[i] - largest);
+    }
+  }
+
+  // Of several largest ones, only one is left out.
+  return sum + (long double)(largest_count - 1);
+}
+
+/**
+ * Calculate the softmax cross-entropy loss for one target class.
+ *
+ * @param size_t target_class
+ *   The right answer: the index of the class, counted from 0.
+ * @param const long double *logits
+ *   The raw scores before the softmax, one for each class.
+ * @param size_t count
+ *   How many classes there are, at least 1.
+ * @param long double *loss_out
+ *   Receives the loss, which is infinite when it doesn't fit into the type, as for a target whose
+ *   logit is -infinity.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no such class. The loss is NaN then.
+ *   LOSS_NOT_FINITE when the logits have no answer: one is NaN or +infinity, or all are -infinity.
+ *   The loss is NaN then.
+ */
+static inline enum loss_status loss_softmax_cross_entropyl(size_t target_class, const long double *logits, size_t count, long double *loss_out) {
+  if (loss_out == NULL) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  *loss_out = (long double)NAN;
+
+  // No class fits a count of 0, so that one is refused here too.
+  if (logits == NULL || target_class >= count) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  long double largest = num_largestl(logits, count);
+  if (!loss_internal_is_finitel(largest)) {
+    return LOSS_NOT_FINITE;
+  }
+  long double sum = loss_internal_exponential_sum_without_largestl(largest, logits, count);
+  long double distance = largest - logits[target_class];
+  *loss_out = log1pl(sum) + distance;
+  return LOSS_OK;
+}
+
+/**
+ * Give the probability of all classes but the target; a step of the derivative below.
+ *
+ * @param size_t target_class
+ *   The class that is left out.
+ * @param const long double *probabilities
+ *   The probabilities.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return long double
+ *   The sum.
+ */
+static inline long double loss_internal_probability_without_targetl(size_t target_class, const long double *probabilities, size_t count) {
+  // Only a probability close to 1 loses digits in this difference. The others need no sum.
+  if (probabilities[target_class] < 0.5L) {
+    return 1 - probabilities[target_class];
+  }
+  long double sum = 0;
+  for (size_t i = 0; i < count; i++) {
+    if (i != target_class) {
+      sum += probabilities[i];
+    }
+  }
+  return sum;
+}
+
+/**
+ * Calculate the gradient of the softmax cross-entropy loss for one target class.
+ *
+ * @param size_t target_class
+ *   The right answer: the index of the class, counted from 0.
+ * @param const long double *logits
+ *   The raw scores before the softmax, one for each class.
+ * @param long double *gradient_out
+ *   Receives the derivative with respect to each logit. It may be the array of the logits.
+ * @param size_t count
+ *   How many classes there are, at least 1.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no such class, or the gradient shares only a
+ *   part of the logits. Nothing is written then.
+ *   LOSS_NOT_FINITE when the logits have no answer: one is NaN or +infinity, or all are -infinity.
+ *   The gradient is NaN then.
+ */
+static inline enum loss_status loss_softmax_cross_entropy_derivativel(size_t target_class, const long double *logits, long double *gradient_out, size_t count) {
+  // No class fits a count of 0, so that one is refused here too.
+  if (target_class >= count) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  enum activation_status status = activation_softmaxl(logits, gradient_out, count);
+  if (status == ACTIVATION_BAD_ARGUMENT) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  if (status != ACTIVATION_OK) {
+    // The softmax has written NaN already.
+    return LOSS_NOT_FINITE;
+  }
+
+  // The probability of the target less 1 is the one of all others, with the other sign. A minus in
+  // place of the 0 would give -0 for a single class.
+  long double other_probability = loss_internal_probability_without_targetl(target_class, gradient_out, count);
+  gradient_out[target_class] = 0 - other_probability;
+  return LOSS_OK;
+}
+
+/**
+ * Add up the losses of all classes, each one times its probability.
+ *
+ * @param long double largest
+ *   The largest logit, which is a finite number.
+ * @param const long double *logits
+ *   The logits.
+ * @param const long double *targets
+ *   The probability of each class.
+ * @param size_t count
+ *   How many classes there are.
+ *
+ * @return long double
+ *   The sum.
+ */
+static inline long double loss_internal_sum_class_lossesl(long double largest, const long double *logits, const long double *targets, size_t count) {
+  long double sum = loss_internal_exponential_sum_without_largestl(largest, logits, count);
+  long double log_sum = log1pl(sum);
+  long double loss = 0;
+  for (size_t i = 0; i < count; i++) {
+    long double distance = largest - logits[i];
+    loss += num_weighl(log_sum + distance, targets[i]);
+  }
+  return loss;
+}
+
+/**
+ * Write NaN in the place of each derivative, for numbers without an answer. So no old one stays
+ * there.
+ *
+ * @param long double *gradient_out
+ *   Receives the NaN.
+ * @param size_t count
+ *   How many derivatives there are.
+ */
+static inline void loss_internal_fill_with_nanl(long double *gradient_out, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    gradient_out[i] = (long double)NAN;
+  }
+}
+
+/**
+ * Tell whether the loss of a row can be calculated: the arrays are there, and the gradient shares
+ * nothing with the targets, and all or nothing with the logits.
+ *
+ * @param const long double *logits
+ *   The logits.
+ * @param const long double *targets
+ *   The right answers.
+ * @param const long double *gradient_out
+ *   The place for the gradient.
+ * @param size_t count
+ *   How many of each there are.
+ *
+ * @return bool
+ *   true when it can; otherwise false.
+ */
+static inline bool loss_internal_can_comparel(const long double *logits, const long double *targets, const long double *gradient_out, size_t count) {
+  if (logits == NULL || targets == NULL || gradient_out == NULL) {
+    return false;
+  }
+  if (gradient_out == targets || num_are_shiftedl(targets, gradient_out, count)) {
+    return false;
+  }
+  return count > 0 && !num_are_shiftedl(logits, gradient_out, count);
+}
+
+/**
+ * Calculate the softmax cross-entropy loss against a target distribution.
+ *
+ * @param const long double *logits
+ *   The raw scores before the softmax, one for each class.
+ * @param const long double *targets
+ *   The right answer: a probability for each class, each one in the range [0, 1]. They need not add
+ *   up to 1.
+ * @param size_t count
+ *   How many classes there are, at least 1.
+ * @param long double *loss_out
+ *   Receives the loss, which is infinite when it doesn't fit into the type, as for a target above 0
+ *   whose logit is -infinity.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no class. The loss is NaN then.
+ *   LOSS_NO_PROBABILITY when a target is outside the range [0, 1] or NaN. The loss is NaN then.
+ *   LOSS_NOT_FINITE when the logits have no answer: one is NaN or +infinity, or all are -infinity.
+ *   The loss is NaN then.
+ */
+static inline enum loss_status loss_softmax_cross_entropy_distributionl(const long double *logits, const long double *targets, size_t count, long double *loss_out) {
+  if (loss_out == NULL) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  *loss_out = (long double)NAN;
+  if (logits == NULL || targets == NULL || count == 0) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  if (!num_are_probabilitiesl(targets, count)) {
+    return LOSS_NO_PROBABILITY;
+  }
+  long double largest = num_largestl(logits, count);
+  if (!loss_internal_is_finitel(largest)) {
+    return LOSS_NOT_FINITE;
+  }
+  *loss_out = loss_internal_sum_class_lossesl(largest, logits, targets, count);
+  return LOSS_OK;
+}
+
+/**
+ * Turn the probabilities of the classes into the gradient, by the formula of this part; a step of
+ * the function below.
+ *
+ * @param const long double *targets
+ *   The probabilities that would be right.
+ * @param long double *gradient
+ *   The probabilities, which become the gradient.
+ * @param size_t count
+ *   How many there are.
+ */
+static inline void loss_internal_subtract_targetsl(const long double *targets, long double *gradient, size_t count) {
+  long double target_sum = num_suml(targets, count);
+  for (size_t i = 0; i < count; i++) {
+    long double scaled_probability = target_sum * gradient[i];
+    gradient[i] = scaled_probability - targets[i];
+  }
+}
+
+/**
+ * Calculate the gradient of the softmax cross-entropy loss against a target distribution.
+ *
+ * For a row with a single 1, loss_softmax_cross_entropy_derivativel() gives a gradient with all
+ * its digits.
+ *
+ * @param const long double *logits
+ *   The raw scores before the softmax, one for each class.
+ * @param const long double *targets
+ *   The right answer: a probability for each class, each one in the range [0, 1]. They need not add
+ *   up to 1.
+ * @param long double *gradient_out
+ *   Receives the derivative with respect to each logit. It may be the array of the logits.
+ * @param size_t count
+ *   How many classes there are, at least 1.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no class, or the gradient shares something
+ *   with the targets, or only a part of the logits. Nothing is written then.
+ *   LOSS_NO_PROBABILITY when a target is outside the range [0, 1] or NaN. The gradient is NaN then.
+ *   LOSS_NOT_FINITE when the logits have no answer: one is NaN or +infinity, or all are -infinity.
+ *   The gradient is NaN then.
+ */
+static inline enum loss_status loss_softmax_cross_entropy_distribution_derivativel(const long double *logits, const long double *targets, long double *gradient_out, size_t count) {
+  if (!loss_internal_can_comparel(logits, targets, gradient_out, count)) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  if (!num_are_probabilitiesl(targets, count)) {
+    loss_internal_fill_with_nanl(gradient_out, count);
+    return LOSS_NO_PROBABILITY;
+  }
+  if (activation_softmaxl(logits, gradient_out, count) != ACTIVATION_OK) {
+    // The softmax has written NaN already.
+    return LOSS_NOT_FINITE;
+  }
+  loss_internal_subtract_targetsl(targets, gradient_out, count);
+  return LOSS_OK;
+}
+
+#endif // LOSS_LONG_DOUBLE_H

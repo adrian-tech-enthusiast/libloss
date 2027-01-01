@@ -26,6 +26,8 @@
 #include <stdlib.h>
 #include <test.h>
 #include "../include/loss.h"
+#include "../include/loss_float.h"
+#include "../include/loss_long_double.h"
 #include "number_case.h"
 #include "binary_cross_entropy_unit_tests.h"
 

@@ -25,6 +25,8 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include "../include/loss.h"
+#include "../include/loss_float.h"
+#include "../include/loss_long_double.h"
 #include "number_case.h"
 #include "quadratic_unit_tests.h"
 

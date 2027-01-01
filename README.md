@@ -13,7 +13,7 @@ library is headers alone.
 
 - **Every loss has its derivative,** which is what training needs.
 - **Three precisions:** each function comes for `double`, for `float` with the suffix `f`, and for
-  `long double` with the suffix `l`.
+  `long double` with the suffix `l`. Each precision has a header of its own.
 - **Finite for large scores:** both cross-entropies are computed from the logits, not from
   probabilities. So a loss is only infinite when it doesn't fit into its type.
 - **A reason for each refusal:** a loss of an array answers with a status, and `loss_status_text()`
@@ -58,14 +58,14 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 ## Installation
 
-The library is two headers: each function is `static inline`, so there is nothing to link. The
+The library is four headers: each function is `static inline`, so there is nothing to link. The
 newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libloss/releases). These commands install
 version 2.3.0:
 
 ```bash
 VERSION=v2.3.0
-for header in loss loss_status_codes; do
+for header in loss loss_float loss_long_double loss_status_codes; do
   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/$VERSION/include/$header.h -o /usr/local/include/$header.h
 done
 ```
@@ -123,8 +123,17 @@ gcc -o my_program my_program.c -lm
 
 ## API
 
-Each function is described in [`include/loss.h`](include/loss.h), and what a loss of an array can
-answer in [`include/loss_status_codes.h`](include/loss_status_codes.h). The ones for `double`:
+A program includes `loss.h`, and the two others only when it calculates with these types. Each
+header describes its functions:
+
+| Header | What it has |
+|---|---|
+| [`loss.h`](include/loss.h) | the functions for `double`, with their definitions and sources |
+| [`loss_float.h`](include/loss_float.h) | the same for `float`, with the suffix `f` |
+| [`loss_long_double.h`](include/loss_long_double.h) | the same for `long double`, with the suffix `l` |
+| [`loss_status_codes.h`](include/loss_status_codes.h) | what a loss of an array can answer; the three others include it |
+
+The ones for `double`:
 
 | Function | What it does |
 |---|---|
@@ -154,8 +163,8 @@ change in each version.
 
 ## How it is built
 
-The functions stand in one header, and the statuses in another one. The first has four parts, in
-this order, and in each one the loss comes first and its derivative behind it:
+Each of the three headers with functions has the same four parts, in this order. In each one,
+the loss comes first, and its derivative behind it:
 
 | Part | Its functions | What it takes from libactivation | What it takes from libnum |
 |---|---|---|---|
@@ -178,8 +187,8 @@ This is the way of `loss_softmax_cross_entropy()`:
 4. The loss is `log1p()` of this sum, which adds the 1 without losing the digits of a small sum, and
    how far the logit of the target lies below the largest one.
 
-Each function stands there three times, once for each precision. So a change in one of them belongs
-into the two others too.
+Each function stands in all three, once for each precision. So a change in one of them belongs into
+the two others too.
 
 ## Upgrading
 

@@ -15,12 +15,13 @@ pointer.
 | `loss = loss_softmax_cross_entropy_distribution(logits, targets, count)` | `status = loss_softmax_cross_entropy_distribution(logits, targets, count, &loss)` |
 | `loss_softmax_cross_entropy_distribution_derivative(logits, targets, count, gradient) == NULL` | `loss_softmax_cross_entropy_distribution_derivative(logits, targets, gradient, count) != LOSS_OK` |
 | an `int` as the count or as the class | a `size_t` |
+| `loss_quadraticf()`, `loss_quadraticl()` and each other function for `float` or `long double` | the same, with `#include <loss_float.h>` or `#include <loss_long_double.h>` |
 
 When the numbers have no answer, each derivative is NaN. Version 2 left what was there before. A
 call with a wrong argument still leaves the gradient as it is.
 
-Every result that is a number has the same bits as before. The library is two headers now.
-Install both, with version 2 of
+Every result that is a number has the same bits as before. The library is four headers now.
+Install all of them, with version 2 of
 [libnum](https://github.com/adrian-tech-enthusiast/libnum) and version 4 of
 [libactivation](https://github.com/adrian-tech-enthusiast/libactivation) first.
 
