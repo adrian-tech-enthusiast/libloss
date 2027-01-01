@@ -1,7 +1,7 @@
 # The libraries this one needs, in dependency order: name, tag, and public or private.
-libnum next public
-libactivation next public
-libtest v3.4.0 public tests
-liballocator next public tests
-libparameter next public tests
-libgradientcheck next public tests
+libnum v2.0.0 public
+libactivation v4.0.0 public
+libtest v4.0.0 public tests
+liballocator v4.0.0 public tests
+libparameter v1.0.0 public tests
+libgradientcheck v1.0.0 public tests
