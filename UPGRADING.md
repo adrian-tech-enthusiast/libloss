@@ -16,6 +16,7 @@ pointer.
 | `loss_softmax_cross_entropy_derivative(logits, count, target_class, gradient) == NULL` | `loss_softmax_cross_entropy_with_gradient(target_class, logits, gradient, count, &loss) != LOSS_OK` |
 | `loss = loss_softmax_cross_entropy_distribution(logits, targets, count)` | `status = loss_softmax_cross_entropy_distribution(logits, targets, count, &loss)` |
 | `loss_softmax_cross_entropy_distribution_derivative(logits, targets, count, gradient) == NULL` | `loss_softmax_cross_entropy_distribution_with_gradient(logits, targets, gradient, count, &loss) != LOSS_OK` |
+| a loop over `loss_quadratic()` | `loss_half_squared_error_sum()`, or `loss_mean_squared_error()` when the program divides by the count |
 | an `int` as the count or as the class | a `size_t` |
 | `loss_quadraticf()`, `loss_quadraticl()` and each other function for `float` or `long double` | the same, with `#include <loss_float.h>` or `#include <loss_long_double.h>` |
 

@@ -17,10 +17,11 @@
  * @file loss.h
  * @brief The loss functions of neural networks, and their derivatives.
  *
- * There are four parts: the quadratic loss, the binary cross-entropy, the softmax cross-entropy
- * against one class, and the same against a probability for each class. The cross-entropies are
- * computed from the logits, which are the scores before the sigmoid or the softmax: a probability
- * that is rounded to 0 or 1 has lost the digits of the loss.
+ * There are five parts: the quadratic loss of one prediction, the squared errors of several ones,
+ * the binary cross-entropy, the softmax cross-entropy against one class, and the same against a
+ * probability for each class. The cross-entropies are computed from the logits, which are the
+ * scores before the sigmoid or the softmax: a probability that is rounded to 0 or 1 has lost the
+ * digits of the loss.
  *
  * - One call gives the loss and what a training needs of it: a function whose name ends in
  * _with_derivative for one number, and in _with_gradient for an array. The gradient has the
@@ -116,6 +117,217 @@ static inline double loss_quadratic(double prediction, double target) {
 static inline double loss_quadratic_with_derivative(double prediction, double target, double *derivative_out) {
   *derivative_out = prediction - target;
   return loss_quadratic(prediction, target);
+}
+
+/**
+ * Squared Errors of Several Predictions.
+ *
+ * There are two usual ways to make one loss out of the squared errors of n predictions. They have
+ * their smallest value at the same place, but they are other numbers, and so are their gradients:
+ * the mean is 2 / n times the half sum. So two trainings can only be compared when both have the
+ * same one.
+ *
+ * 1. Definitions:
+ *    half_squared_error_sum = (1/2) * sum_i (targets[i] - predictions[i])^2
+ *    mean_squared_error     = (1/n) * sum_i (targets[i] - predictions[i])^2
+ *
+ * 2. Their derivatives with respect to predictions[i]:
+ *    half_squared_error_sum: predictions[i] - targets[i]
+ *    mean_squared_error:     (2/n) * (predictions[i] - targets[i])
+ *
+ * @see https://www.deeplearningbook.org/contents/ml.html
+ *   Deep Learning, section 5.1.4: the mean squared error, equation 5.4.
+ */
+
+/**
+ * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
+ * an infinity of a long double for a finite number under Valgrind, which has no long double of its
+ * own.
+ *
+ * @param double x
+ *   The number.
+ *
+ * @return bool
+ *   true when it is; otherwise false, also for NaN.
+ */
+static inline bool loss_internal_is_finite(double x) {
+  return x - x == 0;
+}
+
+/**
+ * Tell whether a loss of two arrays can be calculated: the arrays are there, and the gradient
+ * shares nothing with the targets, and all or nothing with the predictions.
+ *
+ * @param const double *predictions
+ *   The predictions.
+ * @param const double *targets
+ *   The right answers.
+ * @param const double *gradient_out
+ *   The place for the gradient.
+ * @param size_t count
+ *   How many of each there are.
+ *
+ * @return bool
+ *   true when it can; otherwise false.
+ */
+static inline bool loss_internal_can_compare(const double *predictions, const double *targets, const double *gradient_out, size_t count) {
+  if (predictions == NULL || targets == NULL || gradient_out == NULL) {
+    return false;
+  }
+  if (gradient_out == targets || num_are_shifted(targets, gradient_out, count)) {
+    return false;
+  }
+  return !num_are_shifted(predictions, gradient_out, count);
+}
+
+/**
+ * Calculate half the sum of the squared errors of some predictions: the sum of loss_quadratic()
+ * over all of them.
+ *
+ * @param const double *predictions
+ *   The predictions.
+ * @param const double *targets
+ *   The right answers.
+ * @param size_t count
+ *   How many predictions there are, at least 1.
+ * @param double *loss_out
+ *   Receives the loss, which is infinite when it doesn't fit into the type.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no prediction. The loss is NaN then.
+ *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
+ *   is too large for the type. The loss is NaN then.
+ */
+static inline enum loss_status loss_half_squared_error_sum(const double *predictions, const double *targets, size_t count, double *loss_out) {
+  if (loss_out == NULL) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  *loss_out = (double)NAN;
+  if (predictions == NULL || targets == NULL || count == 0) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  double sum = 0;
+  for (size_t i = 0; i < count; i++) {
+    if (!loss_internal_is_finite(predictions[i] - targets[i])) {
+      return LOSS_NOT_FINITE;
+    }
+    sum += loss_quadratic(predictions[i], targets[i]);
+  }
+  *loss_out = sum;
+  return LOSS_OK;
+}
+
+/**
+ * Calculate half the sum of the squared errors of some predictions, and its gradient.
+ *
+ * @param const double *predictions
+ *   The predictions.
+ * @param const double *targets
+ *   The right answers.
+ * @param double *gradient_out
+ *   Receives the derivative with respect to each prediction. It may be the array of the
+ *   predictions.
+ * @param size_t count
+ *   How many predictions there are, at least 1.
+ * @param double *loss_out
+ *   Receives the loss, which is infinite when it doesn't fit into the type.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no prediction, or the gradient shares
+ *   something with the targets, or only a part of the predictions. The loss is NaN then, and the
+ *   gradient stays as it is.
+ *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
+ *   is too large for the type. The loss and the gradient are NaN then.
+ */
+static inline enum loss_status loss_half_squared_error_sum_with_gradient(const double *predictions, const double *targets, double *gradient_out, size_t count, double *loss_out) {
+  if (loss_out == NULL) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  *loss_out = (double)NAN;
+  if (!loss_internal_can_compare(predictions, targets, gradient_out, count)) {
+    return LOSS_BAD_ARGUMENT;
+  }
+
+  // The loss is first, because the gradient may be written over the predictions.
+  enum loss_status status = loss_half_squared_error_sum(predictions, targets, count, loss_out);
+  if (status != LOSS_OK) {
+    num_fill((double)NAN, gradient_out, count);
+    return status;
+  }
+  for (size_t i = 0; i < count; i++) {
+    gradient_out[i] = predictions[i] - targets[i];
+  }
+  return LOSS_OK;
+}
+
+/**
+ * Calculate the mean of the squared errors of some predictions.
+ *
+ * @param const double *predictions
+ *   The predictions.
+ * @param const double *targets
+ *   The right answers.
+ * @param size_t count
+ *   How many predictions there are, at least 1.
+ * @param double *loss_out
+ *   Receives the loss, which is infinite when the sum of the squared errors doesn't fit into the
+ *   type.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no prediction. The loss is NaN then.
+ *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
+ *   is too large for the type. The loss is NaN then.
+ */
+static inline enum loss_status loss_mean_squared_error(const double *predictions, const double *targets, size_t count, double *loss_out) {
+  enum loss_status status = loss_half_squared_error_sum(predictions, targets, count, loss_out);
+  if (status != LOSS_OK) {
+    return status;
+  }
+
+  // Twice the half of it. A doubled number has the same digits.
+  *loss_out = 2 * *loss_out / (double)count;
+  return LOSS_OK;
+}
+
+/**
+ * Calculate the mean of the squared errors of some predictions, and its gradient.
+ *
+ * @param const double *predictions
+ *   The predictions.
+ * @param const double *targets
+ *   The right answers.
+ * @param double *gradient_out
+ *   Receives the derivative with respect to each prediction, which is infinite when twice the error
+ *   doesn't fit into the type. It may be the array of the predictions.
+ * @param size_t count
+ *   How many predictions there are, at least 1.
+ * @param double *loss_out
+ *   Receives the loss, which is infinite when the sum of the squared errors doesn't fit into the
+ *   type.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no prediction, or the gradient shares
+ *   something with the targets, or only a part of the predictions. The loss is NaN then, and the
+ *   gradient stays as it is.
+ *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
+ *   is too large for the type. The loss and the gradient are NaN then.
+ */
+static inline enum loss_status loss_mean_squared_error_with_gradient(const double *predictions, const double *targets, double *gradient_out, size_t count, double *loss_out) {
+  enum loss_status status = loss_half_squared_error_sum_with_gradient(predictions, targets, gradient_out, count, loss_out);
+  if (status != LOSS_OK) {
+    return status;
+  }
+
+  // Twice the half of it, and the same for each derivative. A doubled number has the same digits.
+  *loss_out = 2 * *loss_out / (double)count;
+  for (size_t i = 0; i < count; i++) {
+    gradient_out[i] = 2 * gradient_out[i] / (double)count;
+  }
+  return LOSS_OK;
 }
 
 /**
@@ -258,21 +470,6 @@ static inline double loss_binary_cross_entropy_with_derivative(double logit, dou
  *   Deep Learning, section 6.2.2.3: the loss is equation 6.30 with the other sign,
  *   and the largest logit is subtracted as in equation 6.33.
  */
-
-/**
- * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
- * an infinity of a long double for a finite number under Valgrind, which has no long double of its
- * own.
- *
- * @param double x
- *   The number.
- *
- * @return bool
- *   true when it is; otherwise false, also for NaN.
- */
-static inline bool loss_internal_is_finite(double x) {
-  return x - x == 0;
-}
 
 /**
  * Add up the exponentials of some logits, each less the largest one, and leave out the one of the
@@ -482,32 +679,6 @@ static inline double loss_internal_sum_class_losses(double largest, const double
     loss += num_weigh(log_sum + distance, targets[i]);
   }
   return loss;
-}
-
-/**
- * Tell whether the loss of a row can be calculated: the arrays are there, and the gradient shares
- * nothing with the targets, and all or nothing with the logits.
- *
- * @param const double *logits
- *   The logits.
- * @param const double *targets
- *   The right answers.
- * @param const double *gradient_out
- *   The place for the gradient.
- * @param size_t count
- *   How many of each there are.
- *
- * @return bool
- *   true when it can; otherwise false.
- */
-static inline bool loss_internal_can_compare(const double *logits, const double *targets, const double *gradient_out, size_t count) {
-  if (logits == NULL || targets == NULL || gradient_out == NULL) {
-    return false;
-  }
-  if (gradient_out == targets || num_are_shifted(targets, gradient_out, count)) {
-    return false;
-  }
-  return !num_are_shifted(logits, gradient_out, count);
 }
 
 /**

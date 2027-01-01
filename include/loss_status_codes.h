@@ -32,14 +32,15 @@ enum loss_status {
   LOSS_OK = 0,
 
   /**
-   * The call is wrong: a pointer is NULL, there is no such class, or the gradient shares a part of
-   * the arrays that it is made of. The loss is NaN, and the gradient stays as it is.
+   * The call is wrong: a pointer is NULL, there is no number or no such class, or the gradient
+   * shares a part of the arrays that it is made of. The loss is NaN, and the gradient stays as it
+   * is.
    */
   LOSS_BAD_ARGUMENT = 1,
 
   /**
-   * The logits have no answer: one is NaN or +infinity, or all are -infinity. The loss and the
-   * gradient are NaN.
+   * The numbers have no answer: a prediction is NaN or +infinity, or all logits are -infinity. A
+   * squared error has none for -infinity either. The loss and the gradient are NaN.
    */
   LOSS_NOT_FINITE = 2,
 
@@ -64,9 +65,9 @@ static inline const char* loss_status_text(enum loss_status status) {
     case LOSS_OK:
       return "It worked.";
     case LOSS_BAD_ARGUMENT:
-      return "The call is wrong: a pointer is NULL, there is no such class, or two arrays share a part.";
+      return "The call is wrong: a pointer is NULL, there is no number or no such class, or two arrays share a part.";
     case LOSS_NOT_FINITE:
-      return "The logits have no answer: one is NaN or +infinity, or all are -infinity.";
+      return "The predictions have no answer: one is NaN or infinite.";
     case LOSS_NO_PROBABILITY:
       return "A probability is outside the range from 0 to 1, or NaN.";
     default:

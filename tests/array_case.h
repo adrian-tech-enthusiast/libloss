@@ -14,27 +14,28 @@
 */
 
 /**
- * @file softmax_case.h
- * @brief A softmax loss and its gradient, checked in one precision; for the tests of the loss
- * against one class, and of the one against a probability for each class.
+ * @file array_case.h
+ * @brief A loss of an array and its gradient, checked in one precision; for the tests of the two
+ * softmax losses and of the squared errors.
  */
 
-#ifndef SOFTMAX_CASE_H
-#define SOFTMAX_CASE_H
+#ifndef ARRAY_CASE_H
+#define ARRAY_CASE_H
 
 #include <stddef.h>
 #include <stdint.h>
 #include "../include/loss_status_codes.h"
 
 /**
- * The largest number of classes in a case.
+ * The largest number of predictions in a case.
  */
-#define SOFTMAX_CLASS_COUNT 3
+#define ARRAY_COUNT 3
 
 /**
- * How many numbers the room of a call has: enough for its logits, its targets and its gradient.
+ * How many numbers the room of a call has: enough for its predictions, its targets and its
+ * gradient.
  */
-#define SOFTMAX_ROOM_SIZE 9
+#define ARRAY_ROOM_SIZE 9
 
 /**
  * The place of an array that the call leaves out: the function gets NULL.
@@ -42,9 +43,9 @@
 #define MISSING SIZE_MAX
 
 /**
- * A call of a softmax loss. Its arrays stand in one room, so a case can also say how they overlap.
+ * A call of a loss. Its arrays stand in one room, so a case can also say how they overlap.
  */
-struct softmax_call {
+struct array_call {
 
   /**
    * What the case is about.
@@ -56,19 +57,19 @@ struct softmax_call {
   /**
    * The numbers in the room before the call.
    *
-   * @var long double room[SOFTMAX_ROOM_SIZE].
+   * @var long double room[ARRAY_ROOM_SIZE].
    */
-  long double room[SOFTMAX_ROOM_SIZE];
+  long double room[ARRAY_ROOM_SIZE];
 
   /**
-   * Where the logits begin, or MISSING.
+   * Where the predictions begin, or MISSING. A softmax loss has its logits there.
    *
-   * @var size_t logit_place.
+   * @var size_t prediction_place.
    */
-  size_t logit_place;
+  size_t prediction_place;
 
   /**
-   * Where the targets begin, or MISSING. The loss against one class doesn't read them.
+   * Where the targets begin, or MISSING. The softmax loss against one class doesn't read them.
    *
    * @var size_t target_place.
    */
@@ -82,14 +83,14 @@ struct softmax_call {
   size_t gradient_place;
 
   /**
-   * How many classes there are.
+   * How many predictions there are.
    *
    * @var size_t count.
    */
   size_t count;
 
   /**
-   * The right class. The loss against a probability for each class doesn't read it.
+   * The right class. Only the softmax loss against one class reads it.
    *
    * @var size_t target_class.
    */
@@ -99,7 +100,7 @@ struct softmax_call {
 /**
  * What a call gave.
  */
-struct softmax_answer {
+struct array_answer {
 
   /**
    * How the call for the loss alone ended.
@@ -132,22 +133,22 @@ struct softmax_answer {
   /**
    * The numbers in the room after the call.
    *
-   * @var long double room[SOFTMAX_ROOM_SIZE].
+   * @var long double room[ARRAY_ROOM_SIZE].
    */
-  long double room[SOFTMAX_ROOM_SIZE];
+  long double room[ARRAY_ROOM_SIZE];
 };
 
 /**
  * A call, and what is right for it.
  */
-struct softmax_case {
+struct array_case {
 
   /**
    * The call.
    *
-   * @var struct softmax_call call.
+   * @var struct array_call call.
    */
-  struct softmax_call call;
+  struct array_call call;
 
   /**
    * The loss.
@@ -174,9 +175,9 @@ struct softmax_case {
   /**
    * The gradient. Nothing reads it when the call for it is refused.
    *
-   * @var long double gradient[SOFTMAX_CLASS_COUNT].
+   * @var long double gradient[ARRAY_COUNT].
    */
-  long double gradient[SOFTMAX_CLASS_COUNT];
+  long double gradient[ARRAY_COUNT];
 
   /**
    * The largest error that passes, as a part of each result, counted in the epsilon of the
@@ -190,17 +191,17 @@ struct softmax_case {
 /**
  * Call a loss alone, and the function that gives its gradient, in one precision.
  *
- * @param const struct softmax_call *call
+ * @param const struct array_call *call
  *   The call.
- * @param struct softmax_answer *answer
+ * @param struct array_answer *answer
  *   What they gave.
  */
-typedef void (*softmax_call_function)(const struct softmax_call *call, struct softmax_answer *answer);
+typedef void (*array_call_function)(const struct array_call *call, struct array_answer *answer);
 
 /**
- * A softmax loss with its gradient, in one precision.
+ * A loss of an array with its gradient, in one precision.
  */
-struct softmax_loss {
+struct array_loss {
 
   /**
    * The name of the loss.
@@ -219,9 +220,9 @@ struct softmax_loss {
   /**
    * The function that calls both.
    *
-   * @var softmax_call_function run.
+   * @var array_call_function run.
    */
-  softmax_call_function run;
+  array_call_function run;
 
   /**
    * The epsilon of the precision.
@@ -231,7 +232,7 @@ struct softmax_loss {
   double epsilon;
 
   /**
-   * How far a logit moves to measure the slope of the loss. A float has fewer digits to lose, so
+   * How far a prediction moves to measure the slope. A float has fewer digits to lose, so
    * it needs a longer step.
    *
    * @var double step.
@@ -258,42 +259,42 @@ struct softmax_loss {
  * gradient have to stay as they are, and so has every one after a wrong call. When the numbers
  * have no answer, the whole gradient is NaN.
  *
- * @param const struct softmax_loss *loss
+ * @param const struct array_loss *loss
  *   The loss.
- * @param const struct softmax_case *test
+ * @param const struct array_case *test
  *   The case.
  *
  * @return int
  *   The number of failures.
  */
-int check_softmax_case(const struct softmax_loss *loss, const struct softmax_case *test);
+int check_array_case(const struct array_loss *loss, const struct array_case *test);
 
 /**
- * Compare each number of the gradient with the slope of the loss between two logits that are
+ * Compare each number of the gradient with the slope of the loss between two predictions that are
  * close together. A formula that is wrong shows here, also when the expected values come from
  * the same formula.
  *
- * @param const struct softmax_loss *loss
+ * @param const struct array_loss *loss
  *   The loss.
- * @param const struct softmax_call *call
+ * @param const struct array_call *call
  *   The call.
  *
  * @return int
  *   The number of failures.
  */
-int check_softmax_slopes(const struct softmax_loss *loss, const struct softmax_call *call);
+int check_array_slopes(const struct array_loss *loss, const struct array_call *call);
 
 /**
- * Check the largest logit that the precision has, beside the smallest one. With the target at the
- * largest, the loss and the gradient are 0. With the target at the smallest, the loss is too
- * large for the precision, so it is infinite.
+ * Check a softmax loss with the largest logit that the precision has, beside the smallest one. With
+ * the target at the largest, the loss and the gradient are 0. With the target at the smallest, the
+ * loss is too large for the precision, so it is infinite.
  *
- * @param const struct softmax_loss *loss
+ * @param const struct array_loss *loss
  *   The loss.
  *
  * @return int
  *   The number of failures.
  */
-int check_largest_logits(const struct softmax_loss *loss);
+int check_largest_logits(const struct array_loss *loss);
 
-#endif // SOFTMAX_CASE_H
+#endif // ARRAY_CASE_H
