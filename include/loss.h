@@ -17,11 +17,11 @@
  * @file loss.h
  * @brief The loss functions of neural networks, and their derivatives.
  *
- * There are five parts: the quadratic loss of one prediction, the squared errors of several ones,
- * the binary cross-entropy, the softmax cross-entropy against one class, and the same against a
- * probability for each class. The cross-entropies are computed from the logits, which are the
- * scores before the sigmoid or the softmax: a probability that is rounded to 0 or 1 has lost the
- * digits of the loss.
+ * There are six parts: the quadratic loss of one prediction, the squared errors of several ones,
+ * the binary cross-entropy, the softmax cross-entropy against one class, the same against a
+ * probability for each class, and the log loss. The cross-entropies are computed from the logits,
+ * which are the scores before the sigmoid or the softmax: a probability that is rounded to 0 or 1
+ * has lost the digits of the loss. The log loss is for a prediction that is given as a probability.
  *
  * - One call gives the loss and what a training needs of it: a function whose name ends in
  * _with_derivative for one number, and in _with_gradient for an array. The gradient has the
@@ -57,6 +57,7 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <activation.h>
 #include <num.h>
 #include "loss_status_codes.h"
@@ -853,6 +854,147 @@ static inline enum loss_status loss_softmax_cross_entropy_distribution_with_grad
   }
 
   return loss_internal_write_loss_and_gradient(logits, targets, gradient_out, count, loss_out);
+}
+
+/**
+ * Log Loss, in Natural Units and in Bits.
+ *
+ * It measures a prediction that is given as a probability, by the part that the prediction gave to
+ * what happened. It is the binary cross-entropy for a target of 0 or 1. With the logarithm to base
+ * 2, it is in bits: one bit is the loss of a prediction that says 1/2.
+ *
+ * 1. Definition, with p the probability that it happens:
+ *    loss_log_loss(true, p)       = -ln(p)
+ *    loss_log_loss(false, p)      = -ln(1 - p)
+ *    loss_log_loss_bits(true, p)  = -log2(p)
+ *    loss_log_loss_bits(false, p) = -log2(1 - p)
+ *
+ * 2. For a choice between several classes, it is the loss of (true, p), with p the probability of
+ * the class that was right.
+ *
+ * 3. Losses of several predictions add up, and the sum measures them together. A single prediction
+ * that had ruled out what happened makes the sum infinite, so loss_log_loss_bits_sum() names it.
+ *
+ * @see https://doi.org/10.1111/j.2517-6161.1952.tb00104.x
+ *   Good, Rational Decisions, 1952: the logarithm as the measure of a probability.
+ */
+
+/**
+ * Calculate the log loss of one prediction in natural units.
+ *
+ * @param bool happened
+ *   Whether it happened.
+ * @param double probability
+ *   The probability that the prediction gave to it, in the range [0, 1].
+ *
+ * @return double
+ *   The loss: 0 or more. It is infinite for something that the prediction had ruled out, and NaN
+ *   for a number outside the range [0, 1].
+ */
+static inline double loss_log_loss(bool happened, double probability) {
+  if (!num_is_probability(probability)) {
+    return (double)NAN;
+  }
+  double given = happened ? probability : 1 - probability;
+
+  // A minus in place of the 0 would give -0 for a prediction that was sure and right.
+  return 0 - log(given);
+}
+
+/**
+ * Calculate the log loss of one prediction in bits.
+ *
+ * @param bool happened
+ *   Whether it happened.
+ * @param double probability
+ *   The probability that the prediction gave to it, in the range [0, 1].
+ *
+ * @return double
+ *   The loss: 0 or more. It is infinite for something that the prediction had ruled out, and NaN
+ *   for a number outside the range [0, 1].
+ */
+static inline double loss_log_loss_bits(bool happened, double probability) {
+  if (!num_is_probability(probability)) {
+    return (double)NAN;
+  }
+  double given = happened ? probability : 1 - probability;
+
+  // A minus in place of the 0 would give -0 for a prediction that was sure and right.
+  return 0 - log2(given);
+}
+
+/**
+ * Add up the log loss of some predictions in bits, until one has no finite loss; a step of the
+ * function below.
+ *
+ * @param const double *probabilities
+ *   The probability that each prediction gave.
+ * @param const bool *happened
+ *   Whether each one happened.
+ * @param size_t count
+ *   How many predictions there are.
+ * @param double *sum_out
+ *   Receives the sum, or the loss of the prediction that ended it.
+ *
+ * @return size_t
+ *   The index of that prediction, counted from 0. The count when each loss is finite.
+ */
+static inline size_t loss_internal_add_bits(const double *probabilities, const bool *happened, size_t count, double *sum_out) {
+  double sum = 0;
+  for (size_t i = 0; i < count; i++) {
+    double loss = loss_log_loss_bits(happened[i], probabilities[i]);
+    if (!loss_internal_is_finite(loss)) {
+      *sum_out = loss;
+      return i;
+    }
+    sum += loss;
+  }
+  *sum_out = sum;
+  return count;
+}
+
+/**
+ * Add up the log loss of some predictions in bits.
+ *
+ * @param const double *probabilities
+ *   The probability that each prediction gave, in the range [0, 1].
+ * @param const bool *happened
+ *   Whether each one happened.
+ * @param size_t count
+ *   How many predictions there are, at least 1.
+ * @param double *loss_out
+ *   Receives the loss.
+ * @param size_t *refused_out
+ *   Receives the index of the first prediction without a finite loss, counted from 0, or SIZE_MAX
+ *   when there is none. It may be NULL.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when another pointer is NULL, or there is no prediction. The loss is NaN
+ *   then.
+ *   LOSS_NO_PROBABILITY when a probability is outside the range [0, 1] or NaN. The loss is NaN
+ *   then.
+ *   LOSS_RULED_OUT when a prediction had ruled out what happened. The loss is infinite then.
+ */
+static inline enum loss_status loss_log_loss_bits_sum(const double *probabilities, const bool *happened, size_t count, double *loss_out, size_t *refused_out) {
+  if (refused_out != NULL) {
+    *refused_out = SIZE_MAX;
+  }
+  if (loss_out == NULL) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  *loss_out = (double)NAN;
+  if (probabilities == NULL || happened == NULL || count == 0) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  size_t refused = loss_internal_add_bits(probabilities, happened, count, loss_out);
+  if (refused == count) {
+    return LOSS_OK;
+  }
+  if (refused_out != NULL) {
+    *refused_out = refused;
+  }
+  return isnan(*loss_out) ? LOSS_NO_PROBABILITY : LOSS_RULED_OUT;
 }
 
 #endif // LOSS_H

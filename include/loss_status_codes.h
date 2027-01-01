@@ -48,6 +48,11 @@ enum loss_status {
    * A probability is outside the range [0, 1], or NaN. The loss and the gradient are NaN.
    */
   LOSS_NO_PROBABILITY = 3,
+
+  /**
+   * A prediction gave the probability 0 to what happened. The loss is infinite.
+   */
+  LOSS_RULED_OUT = 4,
 };
 
 /**
@@ -70,6 +75,8 @@ static inline const char* loss_status_text(enum loss_status status) {
       return "The predictions have no answer: one is NaN or infinite.";
     case LOSS_NO_PROBABILITY:
       return "A probability is outside the range from 0 to 1, or NaN.";
+    case LOSS_RULED_OUT:
+      return "A prediction gave the probability 0 to what happened.";
     default:
       return "This number is no status of libloss.";
   }
