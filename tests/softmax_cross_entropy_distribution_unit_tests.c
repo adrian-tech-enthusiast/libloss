@@ -112,7 +112,9 @@ static void call_double_loss(const struct softmax_call *call, struct softmax_ans
   double loss = 7;
   answer->status = loss_softmax_cross_entropy_distribution(logits, targets, call->count, &loss);
   answer->loss = (long double)loss;
-  answer->gradient_status = loss_softmax_cross_entropy_distribution_derivative(logits, targets, gradient, call->count);
+  loss = 7;
+  answer->gradient_status = loss_softmax_cross_entropy_distribution_with_gradient(logits, targets, gradient, call->count, &loss);
+  answer->loss_beside_gradient = (long double)loss;
   for (size_t i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
     answer->room[i] = (long double)room[i];
   }
@@ -137,7 +139,9 @@ static void call_float_loss(const struct softmax_call *call, struct softmax_answ
   float loss = 7;
   answer->status = loss_softmax_cross_entropy_distributionf(logits, targets, call->count, &loss);
   answer->loss = (long double)loss;
-  answer->gradient_status = loss_softmax_cross_entropy_distribution_derivativef(logits, targets, gradient, call->count);
+  loss = 7;
+  answer->gradient_status = loss_softmax_cross_entropy_distribution_with_gradientf(logits, targets, gradient, call->count, &loss);
+  answer->loss_beside_gradient = (long double)loss;
   for (size_t i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
     answer->room[i] = (long double)room[i];
   }
@@ -162,7 +166,9 @@ static void call_long_double_loss(const struct softmax_call *call, struct softma
   long double loss = 7;
   answer->status = loss_softmax_cross_entropy_distributionl(logits, targets, call->count, &loss);
   answer->loss = loss;
-  answer->gradient_status = loss_softmax_cross_entropy_distribution_derivativel(logits, targets, gradient, call->count);
+  loss = 7;
+  answer->gradient_status = loss_softmax_cross_entropy_distribution_with_gradientl(logits, targets, gradient, call->count, &loss);
+  answer->loss_beside_gradient = loss;
   for (size_t i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
     answer->room[i] = room[i];
   }
@@ -188,13 +194,12 @@ static int check_many_classes(void) {
     targets[i] = 0.1F;
   }
   float loss = 0.0F;
-  enum loss_status loss_status = loss_softmax_cross_entropy_distributionf(logits, targets, MANY_CLASSES, &loss);
-  enum loss_status status = loss_softmax_cross_entropy_distribution_derivativef(logits, targets, gradient, MANY_CLASSES);
+  enum loss_status status = loss_softmax_cross_entropy_distribution_with_gradientf(logits, targets, gradient, MANY_CLASSES, &loss);
 
   // Each expected value was calculated with 1,300 digits. Four times the epsilon passes.
   int failure_count = unit_test_valuef("loss_softmax_cross_entropy_distributionf() of a million classes", loss, 1454656.76F, 1454656.76F * 4 * FLT_EPSILON);
-  failure_count += unit_test_report("loss_softmax_cross_entropy_distribution_derivativef() of a million classes", loss_status == LOSS_OK && status == LOSS_OK, "works");
-  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_distribution_derivativef() of a million classes, at the first one", gradient[0], -0.0179009793F, 0.0179009793F * 4 * FLT_EPSILON);
+  failure_count += unit_test_report("loss_softmax_cross_entropy_distribution_with_gradientf() of a million classes", status == LOSS_OK, "works");
+  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_distribution_with_gradientf() of a million classes, at the first one", gradient[0], -0.0179009793F, 0.0179009793F * 4 * FLT_EPSILON);
 }
 
 /**
@@ -206,15 +211,24 @@ static int check_many_classes(void) {
 static int check_missing_place(void) {
   const double logits[] = {1, 2};
   const double targets[] = {0.5, 0.5};
+  double gradient[] = {7, 7};
   const float logitsf[] = {1, 2};
   const float targetsf[] = {0.5F, 0.5F};
+  float gradientf[] = {7, 7};
   const long double logitsl[] = {1, 2};
   const long double targetsl[] = {0.5L, 0.5L};
+  long double gradientl[] = {7, 7};
   enum loss_status status = loss_softmax_cross_entropy_distribution(logits, targets, 2, NULL);
   enum loss_status statusf = loss_softmax_cross_entropy_distributionf(logitsf, targetsf, 2, NULL);
   enum loss_status statusl = loss_softmax_cross_entropy_distributionl(logitsl, targetsl, 2, NULL);
   bool is_refused = (status == LOSS_BAD_ARGUMENT && statusf == LOSS_BAD_ARGUMENT && statusl == LOSS_BAD_ARGUMENT);
-  return unit_test_report("loss_softmax_cross_entropy_distribution() without a place for the loss", is_refused, "is refused in each precision");
+  int failure_count = unit_test_report("loss_softmax_cross_entropy_distribution() without a place for the loss", is_refused, "is refused in each precision");
+  status = loss_softmax_cross_entropy_distribution_with_gradient(logits, targets, gradient, 2, NULL);
+  statusf = loss_softmax_cross_entropy_distribution_with_gradientf(logitsf, targetsf, gradientf, 2, NULL);
+  statusl = loss_softmax_cross_entropy_distribution_with_gradientl(logitsl, targetsl, gradientl, 2, NULL);
+  is_refused = (status == LOSS_BAD_ARGUMENT && statusf == LOSS_BAD_ARGUMENT && statusl == LOSS_BAD_ARGUMENT);
+  bool is_untouched = unit_test_is_same_number(gradient[0], 7) && unit_test_is_same_numberf(gradientf[0], 7) && unit_test_is_same_numberl(gradientl[0], 7);
+  return failure_count + unit_test_report("loss_softmax_cross_entropy_distribution_with_gradient() without a place for the loss", is_refused && is_untouched, "is refused in each precision");
 }
 
 /** {@inheritdoc} */
@@ -224,9 +238,9 @@ int run_softmax_cross_entropy_distribution_unit_tests(void) {
   // Where a long double keeps no more digits than a double, it has no larger numbers either.
   long double long_largest = (long_epsilon == DBL_EPSILON) ? (long double)DBL_MAX : LDBL_MAX;
   const struct softmax_loss losses[] = {
-    {"loss_softmax_cross_entropy_distribution()", "loss_softmax_cross_entropy_distribution_derivative()", call_double_loss, DBL_EPSILON, 1e-4, 1e-9, DBL_MAX},
-    {"loss_softmax_cross_entropy_distributionf()", "loss_softmax_cross_entropy_distribution_derivativef()", call_float_loss, (double)FLT_EPSILON, 1e-2, 1e-4, (long double)FLT_MAX},
-    {"loss_softmax_cross_entropy_distributionl()", "loss_softmax_cross_entropy_distribution_derivativel()", call_long_double_loss, long_epsilon, 1e-4, 1e-9, long_largest},
+    {"loss_softmax_cross_entropy_distribution()", "loss_softmax_cross_entropy_distribution_with_gradient()", call_double_loss, DBL_EPSILON, 1e-4, 1e-9, DBL_MAX},
+    {"loss_softmax_cross_entropy_distributionf()", "loss_softmax_cross_entropy_distribution_with_gradientf()", call_float_loss, (double)FLT_EPSILON, 1e-2, 1e-4, (long double)FLT_MAX},
+    {"loss_softmax_cross_entropy_distributionl()", "loss_softmax_cross_entropy_distribution_with_gradientl()", call_long_double_loss, long_epsilon, 1e-4, 1e-9, long_largest},
   };
   int failure_count = check_many_classes();
   failure_count += check_missing_place();

@@ -33,7 +33,7 @@
 /**
  * The loss with its derivative, in the three precisions.
  */
-static const struct number_loss quadratic = {"loss_quadratic", loss_quadratic, loss_quadraticf, loss_quadraticl, loss_quadratic_derivative, loss_quadratic_derivativef, loss_quadratic_derivativel};
+static const struct number_loss quadratic = {"loss_quadratic", loss_quadratic, loss_quadraticf, loss_quadraticl, loss_quadratic_with_derivative, loss_quadratic_with_derivativef, loss_quadratic_with_derivativel};
 
 /**
  * Predictions and right answers, with the loss and its derivative.

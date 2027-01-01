@@ -123,6 +123,13 @@ struct softmax_answer {
   enum loss_status gradient_status;
 
   /**
+   * The loss that this call gave beside the gradient.
+   *
+   * @var long double loss_beside_gradient.
+   */
+  long double loss_beside_gradient;
+
+  /**
    * The numbers in the room after the call.
    *
    * @var long double room[SOFTMAX_ROOM_SIZE].
@@ -157,7 +164,8 @@ struct softmax_case {
   enum loss_status status;
 
   /**
-   * How the call for the gradient has to end.
+   * How the call for the gradient has to end. When it ends in another way than the loss alone, the
+   * loss beside the gradient is NaN.
    *
    * @var enum loss_status gradient_status.
    */
