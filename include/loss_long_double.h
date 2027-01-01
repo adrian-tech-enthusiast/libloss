@@ -440,17 +440,16 @@ static inline enum loss_status loss_internal_write_loss_and_gradientl(const long
   if (status == LOSS_BAD_ARGUMENT) {
     return LOSS_BAD_ARGUMENT;
   }
-  if (status == LOSS_NO_PROBABILITY) {
-    num_filll((long double)NAN, gradient_out, count);
-    return LOSS_NO_PROBABILITY;
+  if (status == LOSS_OK && activation_softmaxl(logits, gradient_out, count) != ACTIVATION_OK) {
+    status = LOSS_NOT_FINITE;
   }
-  if (activation_softmaxl(logits, gradient_out, count) != ACTIVATION_OK) {
+  if (status != LOSS_OK) {
     num_filll((long double)NAN, gradient_out, count);
-    return LOSS_NOT_FINITE;
+    return status;
   }
   loss_internal_subtract_targetsl(targets, gradient_out, count);
   *loss_out = loss;
-  return status;
+  return LOSS_OK;
 }
 
 /**
