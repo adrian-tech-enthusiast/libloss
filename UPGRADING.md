@@ -22,7 +22,12 @@ pointer.
 When the numbers have no answer, each derivative is NaN. Version 2 left what was there before. A
 call with a wrong argument still leaves the gradient as it is.
 
-Every result that is a number has the same bits as before. The library is four headers now.
+**One result is better, so its bits are others:** the gradient against a row with a single 1 has all
+digits now. For the logits 60, 0 and 1 with the first class right, its first number was 0, and is
+-3.3e-26. A program that searched for that 1 itself, to call the function for one class, can leave
+the search out, and gets the same bits.
+
+Every other result that is a number has the same bits as before. The library is four headers now.
 Install all of them, with version 2 of
 [libnum](https://github.com/adrian-tech-enthusiast/libnum) and version 4 of
 [libactivation](https://github.com/adrian-tech-enthusiast/libactivation) first.

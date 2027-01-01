@@ -450,8 +450,8 @@ static inline enum loss_status loss_softmax_cross_entropy_with_gradient(size_t t
  * answer all the same: with NaN in them, the loss is NaN.
  *
  * The gradient is a difference, and has few digits where both sides are nearly equal. That is near
- * the smallest loss, where the gradient is nearly 0. For a row with a single 1, the functions of
- * the part above have all digits.
+ * the smallest loss, where the gradient is nearly 0. A row with a single 1 is calculated as in the
+ * part above, which has all digits.
  *
  * @see https://www.deeplearningbook.org/contents/mlp.html
  *   Deep Learning, section 6.2.2.3: each term is equation 6.30 with the other sign,
@@ -551,6 +551,32 @@ static inline enum loss_status loss_softmax_cross_entropy_distribution(const dou
 }
 
 /**
+ * Find the class of a target distribution that has only one: a single 1 between zeros.
+ *
+ * @param const double *targets
+ *   The probabilities of the classes.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return size_t
+ *   The index of the class, counted from 0. The count when another class has a part, or no class
+ *   has a 1.
+ */
+static inline size_t loss_internal_find_only_class(const double *targets, size_t count) {
+  size_t only_class = count;
+  for (size_t i = 0; i < count; i++) {
+    if (targets[i] == 0) {
+      continue;
+    }
+    if (only_class < count || targets[i] != 1) {
+      return count;
+    }
+    only_class = i;
+  }
+  return only_class;
+}
+
+/**
  * Turn the probabilities of the classes into the gradient, by the formula of this part; a step of
  * the function below.
  *
@@ -616,8 +642,8 @@ static inline enum loss_status loss_internal_write_loss_and_gradient(const doubl
 /**
  * Calculate the softmax cross-entropy loss against a target distribution, and its gradient.
  *
- * For a row with a single 1, loss_softmax_cross_entropy_with_gradient() gives a gradient with all
- * its digits.
+ * For a row with a single 1, it does what loss_softmax_cross_entropy_with_gradient() does, so the
+ * gradient of a prediction that is sure and right has all its digits.
  *
  * @param const double *logits
  *   The raw scores before the softmax, one for each class.
@@ -649,6 +675,10 @@ static inline enum loss_status loss_softmax_cross_entropy_distribution_with_grad
   *loss_out = (double)NAN;
   if (!loss_internal_can_compare(logits, targets, gradient_out, count)) {
     return LOSS_BAD_ARGUMENT;
+  }
+  size_t only_class = loss_internal_find_only_class(targets, count);
+  if (only_class < count) {
+    return loss_softmax_cross_entropy_with_gradient(only_class, logits, gradient_out, count, loss_out);
   }
 
   return loss_internal_write_loss_and_gradient(logits, targets, gradient_out, count, loss_out);

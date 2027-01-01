@@ -391,6 +391,32 @@ static inline enum loss_status loss_softmax_cross_entropy_distributionl(const lo
 }
 
 /**
+ * Find the class of a target distribution that has only one: a single 1 between zeros.
+ *
+ * @param const long double *targets
+ *   The probabilities of the classes.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return size_t
+ *   The index of the class, counted from 0. The count when another class has a part, or no class
+ *   has a 1.
+ */
+static inline size_t loss_internal_find_only_classl(const long double *targets, size_t count) {
+  size_t only_class = count;
+  for (size_t i = 0; i < count; i++) {
+    if (targets[i] == 0) {
+      continue;
+    }
+    if (only_class < count || targets[i] != 1) {
+      return count;
+    }
+    only_class = i;
+  }
+  return only_class;
+}
+
+/**
  * Turn the probabilities of the classes into the gradient, by the formula of this part; a step of
  * the function below.
  *
@@ -456,8 +482,8 @@ static inline enum loss_status loss_internal_write_loss_and_gradientl(const long
 /**
  * Calculate the softmax cross-entropy loss against a target distribution, and its gradient.
  *
- * For a row with a single 1, loss_softmax_cross_entropy_with_gradientl() gives a gradient with all
- * its digits.
+ * For a row with a single 1, it does what loss_softmax_cross_entropy_with_gradientl() does, so the
+ * gradient of a prediction that is sure and right has all its digits.
  *
  * @param const long double *logits
  *   The raw scores before the softmax, one for each class.
@@ -489,6 +515,10 @@ static inline enum loss_status loss_softmax_cross_entropy_distribution_with_grad
   *loss_out = (long double)NAN;
   if (!loss_internal_can_comparel(logits, targets, gradient_out, count)) {
     return LOSS_BAD_ARGUMENT;
+  }
+  size_t only_class = loss_internal_find_only_classl(targets, count);
+  if (only_class < count) {
+    return loss_softmax_cross_entropy_with_gradientl(only_class, logits, gradient_out, count, loss_out);
   }
 
   return loss_internal_write_loss_and_gradientl(logits, targets, gradient_out, count, loss_out);

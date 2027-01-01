@@ -19,8 +19,8 @@ library is headers alone.
 - **A reason for each refusal:** a loss of an array answers with a status, and `loss_status_text()`
   has a sentence for it. The loss is NaN then, so no program goes on with an old one.
 - **All digits for a sure prediction:** a loss or a gradient that is close to 0 isn't rounded to 0.
-  Only the gradient against a row of probabilities is a difference, which can be 0 there. For one
-  right class, `loss_softmax_cross_entropy_with_gradient()` has all digits.
+  Only the gradient against a row of probabilities is a difference, which can be 0 there. A row
+  with a single 1 has all digits: the library finds it, and calculates it as one right class.
 - **Nothing to link:** no library file, no global state, no allocation.
 
 ## Standards and papers
@@ -174,8 +174,9 @@ the loss alone comes first, and the one with its derivative behind it:
 | softmax cross-entropy against one class | `loss_softmax_cross_entropy()` | softmax for the derivative | the largest logit |
 | softmax cross-entropy against a probability for each class | `loss_softmax_cross_entropy_distribution()` | softmax for the derivative | the largest logit, whether the targets are probabilities, their sum, `num_weigh()`, and whether two arrays overlap |
 
-The last part also calls a step of the one before it,
-`loss_internal_exponential_sum_without_largest()`.
+The part with a probability for each class also calls a step of the one before it,
+`loss_internal_exponential_sum_without_largest()`. For a row with a single 1, it hands the call over
+to `loss_softmax_cross_entropy_with_gradient()`.
 
 This is the way of `loss_softmax_cross_entropy()`:
 
