@@ -15,12 +15,16 @@
 
 /**
  * @file softmax_case.h
- * @brief A softmax loss and its derivative, checked in one precision; for the tests of the loss
+ * @brief A softmax loss and its gradient, checked in one precision; for the tests of the loss
  * against one class, and of the one against a probability for each class.
  */
 
 #ifndef SOFTMAX_CASE_H
 #define SOFTMAX_CASE_H
+
+#include <stddef.h>
+#include <stdint.h>
+#include "../include/loss_status_codes.h"
 
 /**
  * The largest number of classes in a case.
@@ -35,7 +39,7 @@
 /**
  * The place of an array that the call leaves out: the function gets NULL.
  */
-#define MISSING (-1)
+#define MISSING SIZE_MAX
 
 /**
  * A call of a softmax loss. Its arrays stand in one room, so a case can also say how they overlap.
@@ -59,43 +63,50 @@ struct softmax_call {
   /**
    * Where the logits begin, or MISSING.
    *
-   * @var int logit_place.
+   * @var size_t logit_place.
    */
-  int logit_place;
+  size_t logit_place;
 
   /**
    * Where the targets begin, or MISSING. The loss against one class doesn't read them.
    *
-   * @var int target_place.
+   * @var size_t target_place.
    */
-  int target_place;
+  size_t target_place;
 
   /**
    * Where the gradient goes, or MISSING.
    *
-   * @var int output_place.
+   * @var size_t gradient_place.
    */
-  int output_place;
+  size_t gradient_place;
 
   /**
    * How many classes there are.
    *
-   * @var int count.
+   * @var size_t count.
    */
-  int count;
+  size_t count;
 
   /**
    * The right class. The loss against a probability for each class doesn't read it.
    *
-   * @var int target_class.
+   * @var size_t target_class.
    */
-  int target_class;
+  size_t target_class;
 };
 
 /**
  * What a call gave.
  */
 struct softmax_answer {
+
+  /**
+   * How the call for the loss alone ended.
+   *
+   * @var enum loss_status status.
+   */
+  enum loss_status status;
 
   /**
    * The loss.
@@ -105,12 +116,11 @@ struct softmax_answer {
   long double loss;
 
   /**
-   * 1 when the derivative gave NULL, 0 when it gave the array for the gradient, and -1 for any
-   * other pointer.
+   * How the call for the gradient ended.
    *
-   * @var int refusal.
+   * @var enum loss_status gradient_status.
    */
-  int refusal;
+  enum loss_status gradient_status;
 
   /**
    * The numbers in the room after the call.
@@ -140,14 +150,21 @@ struct softmax_case {
   long double loss;
 
   /**
-   * 1 when the derivative has to refuse the call, otherwise 0.
+   * How the call for the loss alone has to end.
    *
-   * @var int refusal.
+   * @var enum loss_status status.
    */
-  int refusal;
+  enum loss_status status;
 
   /**
-   * The gradient. Nothing reads it when the derivative has to refuse the call.
+   * How the call for the gradient has to end.
+   *
+   * @var enum loss_status gradient_status.
+   */
+  enum loss_status gradient_status;
+
+  /**
+   * The gradient. Nothing reads it when the call for it is refused.
    *
    * @var long double gradient[SOFTMAX_CLASS_COUNT].
    */
@@ -163,7 +180,7 @@ struct softmax_case {
 };
 
 /**
- * Call a loss and its derivative in one precision.
+ * Call a loss alone, and the function that gives its gradient, in one precision.
  *
  * @param const struct softmax_call *call
  *   The call.
@@ -173,7 +190,7 @@ struct softmax_case {
 typedef void (*softmax_call_function)(const struct softmax_call *call, struct softmax_answer *answer);
 
 /**
- * A softmax loss with its derivative, in one precision.
+ * A softmax loss with its gradient, in one precision.
  */
 struct softmax_loss {
 
@@ -185,11 +202,11 @@ struct softmax_loss {
   const char *name;
 
   /**
-   * The name of its derivative.
+   * The name of the function that gives the gradient.
    *
-   * @var const char *derivative_name.
+   * @var const char *gradient_name.
    */
-  const char *derivative_name;
+  const char *gradient_name;
 
   /**
    * The function that calls both.
@@ -229,8 +246,9 @@ struct softmax_loss {
 };
 
 /**
- * Compare a loss and its derivative with one case. The numbers of the room that aren't the
- * gradient have to stay as they are.
+ * Compare a loss and its gradient with one case. The numbers of the room that aren't the
+ * gradient have to stay as they are, and so has every one after a wrong call. When the numbers
+ * have no answer, the whole gradient is NaN.
  *
  * @param const struct softmax_loss *loss
  *   The loss.

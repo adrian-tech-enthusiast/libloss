@@ -15,11 +15,12 @@
 
 /**
  * @file softmax_case.c
- * @brief A softmax loss and its derivative, checked in one precision; for the tests of the loss
+ * @brief A softmax loss and its gradient, checked in one precision; for the tests of the loss
  * against one class, and of the one against a probability for each class.
  */
 
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <test.h>
@@ -40,10 +41,10 @@
  * @param double error
  *   The largest error that passes, as a part of the right one.
  *
- * @return int
- *   1 when it is; otherwise 0.
+ * @return bool
+ *   true when it is; otherwise false.
  */
-static int is_close(long double result, long double expected, double error) {
+static bool is_close(long double result, long double expected, double error) {
   long double tolerance = unit_test_tolerance(expected, error);
   return unit_test_is_closel(result, expected, tolerance);
 }
@@ -56,21 +57,22 @@ static int is_close(long double result, long double expected, double error) {
  *   The case.
  * @param const struct softmax_answer *answer
  *   What the call gave.
- * @param int place
+ * @param size_t place
  *   The place.
  * @param double epsilon
  *   The epsilon of the precision.
  *
- * @return int
- *   1 when it does; otherwise 0.
+ * @return bool
+ *   true when it does; otherwise false.
  */
-static int is_right_at(const struct softmax_case *test, const struct softmax_answer *answer, int place, double epsilon) {
-  int class_index = place - test->call.output_place;
-  if (test->refusal != 0 || class_index < 0 || class_index >= test->call.count) {
+static bool is_right_at(const struct softmax_case *test, const struct softmax_answer *answer, size_t place, double epsilon) {
+  size_t first = test->call.gradient_place;
+  if (test->gradient_status == LOSS_BAD_ARGUMENT || place < first || place - first >= test->call.count) {
     // The number was rounded to the precision before the call.
     return is_close(answer->room[place], test->call.room[place], epsilon);
   }
-  return is_close(answer->room[place], test->gradient[class_index], epsilon * test->epsilon_count);
+  long double expected = (test->gradient_status == LOSS_OK) ? test->gradient[place - first] : (long double)NAN;
+  return is_close(answer->room[place], expected, epsilon * test->epsilon_count);
 }
 
 /** {@inheritdoc} */
@@ -78,14 +80,14 @@ int check_softmax_case(const struct softmax_loss *loss, const struct softmax_cas
   struct softmax_answer answer;
   loss->run(&test->call, &answer);
   double error = loss->epsilon * test->epsilon_count;
-  int is_right_loss = is_close(answer.loss, test->loss, error);
-  int failure_count = unit_test_report(loss->name, is_right_loss != 0, test->call.name);
-  int right_count = 0;
-  for (int i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
-    right_count += is_right_at(test, &answer, i, loss->epsilon);
+  bool is_right_loss = is_close(answer.loss, test->loss, error);
+  int failure_count = unit_test_report(loss->name, is_right_loss && answer.status == test->status, test->call.name);
+  size_t right_count = 0;
+  for (size_t i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+    right_count += is_right_at(test, &answer, i, loss->epsilon) ? 1 : 0;
   }
-  int has_passed = answer.refusal == test->refusal && right_count == SOFTMAX_ROOM_SIZE;
-  return failure_count + unit_test_report(loss->derivative_name, has_passed, test->call.name);
+  bool has_passed = (answer.gradient_status == test->gradient_status && right_count == SOFTMAX_ROOM_SIZE);
+  return failure_count + unit_test_report(loss->gradient_name, has_passed, test->call.name);
 }
 
 /**
@@ -127,7 +129,7 @@ struct slope_place {
 static double calculate_loss(void *context) {
   const struct slope_place *place = context;
   struct softmax_call call = *place->call;
-  for (int i = 0; i < call.count; i++) {
+  for (size_t i = 0; i < call.count; i++) {
     call.room[call.logit_place + i] = (long double)place->logits[i];
   }
   struct softmax_answer answer;
@@ -140,16 +142,16 @@ int check_softmax_slopes(const struct softmax_loss *loss, const struct softmax_c
   struct softmax_answer answer;
   loss->run(call, &answer);
   struct slope_place place = {.loss = loss, .call = call};
-  for (int i = 0; i < call->count; i++) {
+  for (size_t i = 0; i < call->count; i++) {
     place.logits[i] = (double)call->room[call->logit_place + i];
   }
   double slopes[SOFTMAX_CLASS_COUNT] = {0.0};
-  int status = unit_test_measure_slopes(place.logits, (size_t)call->count, loss->step, calculate_loss, &place, slopes);
-  int failure_count = unit_test_report(loss->derivative_name, status == 0, "the loss has a slope for each class");
-  for (int i = 0; i < call->count; i++) {
+  int measured = unit_test_measure_slopes(place.logits, call->count, loss->step, calculate_loss, &place, slopes);
+  int failure_count = unit_test_report(loss->gradient_name, measured == 0, "the loss has a slope for each class");
+  for (size_t i = 0; i < call->count; i++) {
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "%s, %s: the slope at class %d", loss->derivative_name, call->name, i); // The room is enough for each name.
-    failure_count += unit_test_value(name, (double)answer.room[call->output_place + i], slopes[i], loss->tolerance);
+    (void)snprintf(name, sizeof(name), "%s, %s: the slope at class %zu", loss->gradient_name, call->name, i); // The room is enough for each name.
+    failure_count += unit_test_value(name, (double)answer.room[call->gradient_place + i], slopes[i], loss->tolerance);
   }
   return failure_count;
 }
@@ -158,8 +160,8 @@ int check_softmax_slopes(const struct softmax_loss *loss, const struct softmax_c
 int check_largest_logits(const struct softmax_loss *loss) {
   long double largest = loss->largest;
   const struct softmax_case tests[] = {
-    {{"the largest logit and the smallest one", {largest, -largest, 0, 1, 0, 0, 0, 0, 0}, 0, 3, 6, 2, 0}, 0, 0, {0, 0, 0}, 0},
-    {{"the largest logit and the smallest one, and the target at the smallest", {largest, -largest, 0, 0, 1, 0, 0, 0, 0}, 0, 3, 6, 2, 1}, INFINITY, 0, {1, -1, 0}, 0},
+    {{"the largest logit and the smallest one", {largest, -largest, 0, 1, 0, 0, 0, 0, 0}, 0, 3, 6, 2, 0}, 0, LOSS_OK, LOSS_OK, {0, 0, 0}, 0},
+    {{"the largest logit and the smallest one, and the target at the smallest", {largest, -largest, 0, 0, 1, 0, 0, 0, 0}, 0, 3, 6, 2, 1}, INFINITY, LOSS_OK, LOSS_OK, {1, -1, 0}, 0},
   };
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); i++) {

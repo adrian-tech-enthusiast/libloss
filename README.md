@@ -7,7 +7,7 @@
 A C library with the loss functions of neural networks and their derivatives: the quadratic loss,
 binary cross-entropy and softmax cross-entropy. Both cross-entropies follow
 [section 6.2.2](https://www.deeplearningbook.org/contents/mlp.html) of the book Deep Learning. The
-library is one header.
+library is headers alone.
 
 ## Features
 
@@ -16,6 +16,8 @@ library is one header.
   `long double` with the suffix `l`.
 - **Finite for large scores:** both cross-entropies are computed from the logits, not from
   probabilities. So a loss is only infinite when it doesn't fit into its type.
+- **A reason for each refusal:** a loss of an array answers with a status, and `loss_status_text()`
+  has a sentence for it. The loss is NaN then, so no program goes on with an old one.
 - **All digits for a sure prediction:** a loss or a gradient that is close to 0 isn't rounded to 0.
   Only the gradient against a row of probabilities is a difference, which can be 0 there. For one
   right class, `loss_softmax_cross_entropy_derivative()` has all digits.
@@ -44,26 +46,28 @@ What is different:
 ## Requirements
 
 You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. These
-libraries come first, because `loss.h` includes the headers of both:
+libraries come first, because this one includes the headers of both:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.9.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.9.0) or later | small questions about numbers and arrays, such as whether each target is a probability, header only |
-| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [3.1.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v3.1.0) or later | sigmoid and softmax for the derivatives, header only |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | 2.0.0 or later | small questions about numbers and arrays, such as whether each target is a probability, header only |
+| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | 4.0.0 or later | sigmoid and softmax for the derivatives, header only |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
 
 ## Installation
 
-The library is one header, `loss.h`: each function is `static inline`, so there is nothing to link.
-The newest version is on the
+The library is two headers: each function is `static inline`, so there is nothing to link. The
+newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libloss/releases). These commands install
 version 2.3.0:
 
 ```bash
 VERSION=v2.3.0
-sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/$VERSION/include/loss.h -o /usr/local/include/loss.h
+for header in loss loss_status_codes; do
+  sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/$VERSION/include/$header.h -o /usr/local/include/$header.h
+done
 ```
 
 ## Usage
@@ -83,10 +87,17 @@ int main(void) {
 
   // The scores of three classes; the right one is class 2.
   const double logits[] = {1.0, 2.0, 3.0};
-  double gradient[3];
-  double class_loss = loss_softmax_cross_entropy(logits, 3, 2);
+  double class_loss;
+  enum loss_status status = loss_softmax_cross_entropy(2, logits, 3, &class_loss);
+  if (status != LOSS_OK) {
+    const char *text = loss_status_text(status);
+    fprintf(stderr, "cross-entropy: %s\n", text);
+    return 1;
+  }
   printf("cross-entropy:  %f\n", class_loss);
-  if (loss_softmax_cross_entropy_derivative(logits, 3, 2, gradient) == NULL) {
+  double gradient[3];
+  status = loss_softmax_cross_entropy_derivative(2, logits, gradient, 3);
+  if (status != LOSS_OK) {
     return 1;
   }
   printf("its gradient:   %f %f %f\n", gradient[0], gradient[1], gradient[2]);
@@ -112,26 +123,39 @@ gcc -o my_program my_program.c -lm
 
 ## API
 
-Each function is described in [`include/loss.h`](include/loss.h). The ones for `double`:
+Each function is described in [`include/loss.h`](include/loss.h), and what a loss of an array can
+answer in [`include/loss_status_codes.h`](include/loss_status_codes.h). The ones for `double`:
 
 | Function | What it does |
 |---|---|
-| `loss_quadratic(prediction, target)` | the quadratic loss of one value |
-| `loss_binary_cross_entropy(logit, target)` | binary cross-entropy, from the logit |
-| `loss_softmax_cross_entropy(logits, count, target_class)` | softmax cross-entropy, for the class with the number `target_class` |
-| `loss_softmax_cross_entropy_distribution(logits, targets, count)` | the same against a row of class probabilities. Each is in [0, 1], and they need not add up to 1. |
+| `double loss_quadratic(double prediction, double target)` | the quadratic loss of one value |
+| `double loss_binary_cross_entropy(double logit, double target)` | binary cross-entropy, from the logit |
+| `enum loss_status loss_softmax_cross_entropy(size_t target_class, const double *logits, size_t count, double *loss_out)` | softmax cross-entropy, for the class with the number `target_class` |
+| `enum loss_status loss_softmax_cross_entropy_distribution(const double *logits, const double *targets, size_t count, double *loss_out)` | softmax cross-entropy against a probability for each class. Each is in [0, 1], and they need not add up to 1. |
+| `const char* loss_status_text(enum loss_status status)` | the sentence for a status |
 
-Each has its derivative under the same name with `_derivative` behind it, and the suffix of the
-precision comes last: `loss_quadratic_derivativef()`. The two for softmax write the gradient into an
-`output` array, which is their last parameter.
+Each loss has its derivative under the same name with `_derivative` behind it, and the suffix of the
+precision comes last: `loss_quadratic_derivativef()`. The two for softmax write the gradient into
+`gradient_out`, which may be the array of the logits. The answer of a function for an array says
+whether it worked:
 
-The prediction comes before the right answer in each function. The functions whose names
-begin with `loss_internal_` are steps of others, and can change in each version.
+| Status | When | What stands in the outputs |
+|---|---|---|
+| `LOSS_OK` | it worked | the results |
+| `LOSS_BAD_ARGUMENT` | a pointer is NULL, the count is 0, there is no such class, or two arrays share a part of their values | NaN for the loss. A gradient stays as it is. |
+| `LOSS_NOT_FINITE` | a logit is NaN or +infinity, or every logit is -infinity | NaN for the loss and for each derivative |
+| `LOSS_NO_PROBABILITY` | a number that has to be a probability is outside [0, 1], or NaN | the same |
+
+A function for one number has no status: it gives NaN when there is no answer.
+
+The prediction comes before the right answer in each function, and only the number of a class stands
+in front of both. The functions whose names begin with `loss_internal_` are steps of others, and can
+change in each version.
 
 ## How it is built
 
-The library is one header, so a program installs it by copying one file. It has four parts, in this
-order, and in each one the loss comes first and its derivative behind it:
+The functions stand in one header, and the statuses in another one. The first has four parts, in
+this order, and in each one the loss comes first and its derivative behind it:
 
 | Part | Its functions | What it takes from libactivation | What it takes from libnum |
 |---|---|---|---|
@@ -145,9 +169,10 @@ The last part also calls a step of the one before it,
 
 This is the way of `loss_softmax_cross_entropy()`:
 
-1. It refuses missing logits, a count below 1, and a class that isn't there.
-2. It finds the largest logit. When that isn't a finite number, there is no loss, and the answer is
-   NaN.
+1. It refuses missing logits, no place for the loss, and a class that isn't there. With a count of
+   0, there is no class.
+2. It finds the largest logit. When that isn't a finite number, there is no loss, and NaN stands in
+   its place.
 3. It adds up the exponential of each logit less the largest one. So no exponential is above 1,
    however large the logits are. The one of the largest logit itself is 1, and it is left out.
 4. The loss is `log1p()` of this sum, which adds the 1 without losing the digits of a small sum, and
