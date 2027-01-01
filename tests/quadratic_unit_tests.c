@@ -23,15 +23,16 @@
 
 #include <math.h>
 #include <stddef.h>
-#include <stdlib.h>
 #include "../include/loss.h"
+#include "../include/loss_float.h"
+#include "../include/loss_long_double.h"
 #include "number_case.h"
 #include "quadratic_unit_tests.h"
 
 /**
  * The loss with its derivative, in the three precisions.
  */
-static const struct number_loss quadratic = {"loss_quadratic", loss_quadratic, loss_quadraticf, loss_quadraticl, loss_quadratic_derivative, loss_quadratic_derivativef, loss_quadratic_derivativel};
+static const struct number_loss quadratic = {"loss_quadratic", loss_quadratic, loss_quadraticf, loss_quadraticl, loss_quadratic_with_derivative, loss_quadratic_with_derivativef, loss_quadratic_with_derivativel};
 
 /**
  * Predictions and right answers, with the loss and its derivative.
@@ -51,12 +52,12 @@ static const struct number_case cases[] = {
 };
 
 /** {@inheritdoc} */
-int run_quadratic_unit_tests(void) {
-  int failure_count = 0;
+size_t run_quadratic_unit_tests(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
     failure_count += check_number_case(&quadratic, &cases[i]);
   }
   failure_count += check_number_slope(&quadratic, 1.5, -0.5);
   failure_count += check_number_slope(&quadratic, -2.0, 0.25);
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

@@ -22,8 +22,10 @@
 #ifndef NUMBER_CASE_H
 #define NUMBER_CASE_H
 
+#include <stddef.h>
+
 /**
- * A loss of two numbers, or its derivative, for double.
+ * A loss of two numbers, for double.
  *
  * @param double prediction
  *   The prediction.
@@ -62,7 +64,52 @@ typedef float (*float_loss_function)(float prediction, float target);
 typedef long double (*long_double_loss_function)(long double prediction, long double target);
 
 /**
- * A loss with its derivative, each in the three precisions.
+ * A loss of two numbers that also gives its derivative, for double.
+ *
+ * @param double prediction
+ *   The prediction.
+ * @param double target
+ *   The right answer.
+ * @param double *derivative_out
+ *   Receives the derivative.
+ *
+ * @return double
+ *   The loss.
+ */
+typedef double (*double_pair_function)(double prediction, double target, double *derivative_out);
+
+/**
+ * The same for float.
+ *
+ * @param float prediction
+ *   The prediction.
+ * @param float target
+ *   The right answer.
+ * @param float *derivative_out
+ *   Receives the derivative.
+ *
+ * @return float
+ *   The loss.
+ */
+typedef float (*float_pair_function)(float prediction, float target, float *derivative_out);
+
+/**
+ * The same for long double.
+ *
+ * @param long double prediction
+ *   The prediction.
+ * @param long double target
+ *   The right answer.
+ * @param long double *derivative_out
+ *   Receives the derivative.
+ *
+ * @return long double
+ *   The loss.
+ */
+typedef long double (*long_double_pair_function)(long double prediction, long double target, long double *derivative_out);
+
+/**
+ * A loss alone and with its derivative, each in the three precisions.
  */
 struct number_loss {
 
@@ -95,25 +142,25 @@ struct number_loss {
   long_double_loss_function lossl;
 
   /**
-   * The derivative for double.
+   * The loss with its derivative, for double.
    *
-   * @var double_loss_function derivative.
+   * @var double_pair_function with_derivative.
    */
-  double_loss_function derivative;
+  double_pair_function with_derivative;
 
   /**
-   * The derivative for float.
+   * The loss with its derivative, for float.
    *
-   * @var float_loss_function derivativef.
+   * @var float_pair_function with_derivativef.
    */
-  float_loss_function derivativef;
+  float_pair_function with_derivativef;
 
   /**
-   * The derivative for long double.
+   * The loss with its derivative, for long double.
    *
-   * @var long_double_loss_function derivativel.
+   * @var long_double_pair_function with_derivativel.
    */
-  long_double_loss_function derivativel;
+  long_double_pair_function with_derivativel;
 };
 
 /**
@@ -166,26 +213,26 @@ struct number_case {
  * @param const struct number_case *test
  *   The case.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-int check_number_case(const struct number_loss *loss, const struct number_case *test);
+size_t check_number_case(const struct number_loss *loss, const struct number_case *test);
 
 /**
- * Compare the derivative with the slope of the loss between two predictions that are close
- * together, in the three precisions. A formula that is wrong shows here, also when the expected
- * values come from the same formula.
+ * Compare the derivative with the slope of the loss, which is measured around the prediction, in
+ * the three precisions. A formula that is wrong shows here, also when the expected values come from
+ * the same formula.
  *
  * @param const struct number_loss *loss
  *   The loss.
  * @param double prediction
- *   The prediction between the two.
+ *   The prediction.
  * @param double target
  *   The right answer.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-int check_number_slope(const struct number_loss *loss, double prediction, double target);
+size_t check_number_slope(const struct number_loss *loss, double prediction, double target);
 
 #endif // NUMBER_CASE_H

@@ -21,12 +21,14 @@
 #ifndef QUADRATIC_UNIT_TESTS_H
 #define QUADRATIC_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Test the quadratic loss and its derivative.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_quadratic_unit_tests(void);
+size_t run_quadratic_unit_tests(void);
 
 #endif // QUADRATIC_UNIT_TESTS_H
