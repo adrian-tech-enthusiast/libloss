@@ -28,6 +28,8 @@
 #include <stdlib.h>
 #include <test.h>
 #include "../include/loss.h"
+#include "../include/loss_float.h"
+#include "../include/loss_long_double.h"
 #include "softmax_case.h"
 #include "softmax_cross_entropy_distribution_unit_tests.h"
 
