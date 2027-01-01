@@ -967,21 +967,6 @@ static inline double loss_internal_sum_class_losses(double largest, const double
 }
 
 /**
- * Write NaN in the place of each derivative, for numbers without an answer. So no old one stays
- * there.
- *
- * @param double *gradient_out
- *   Receives the NaN.
- * @param size_t count
- *   How many derivatives there are.
- */
-static inline void loss_internal_fill_with_nan(double *gradient_out, size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    gradient_out[i] = (double)NAN;
-  }
-}
-
-/**
  * Tell whether the loss of a row can be calculated: the arrays are there, and the gradient shares
  * nothing with the targets, and all or nothing with the logits.
  *
@@ -1095,7 +1080,7 @@ static inline enum loss_status loss_softmax_cross_entropy_distribution_derivativ
     return LOSS_BAD_ARGUMENT;
   }
   if (!num_are_probabilities(targets, count)) {
-    loss_internal_fill_with_nan(gradient_out, count);
+    num_fill((double)NAN, gradient_out, count);
     return LOSS_NO_PROBABILITY;
   }
   if (activation_softmax(logits, gradient_out, count) != ACTIVATION_OK) {

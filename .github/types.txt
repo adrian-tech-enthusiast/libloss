@@ -28,3 +28,6 @@ include/loss.h | loss_softmax_cross_entropy_distributionf | *loss_out = (float)l
 include/loss.h | loss_internal_subtract_targetsf | double target_sum = num_sumf(targets, count); | float target_sum = num_sumf(targets, count); | worked out as a double, and rounded once
 include/loss.h | loss_internal_subtract_targetsf | double scaled_probability = target_sum * (double)gradient[i]; | float scaled_probability = target_sum * gradient[i]; | worked out as a double, and rounded once
 include/loss.h | loss_internal_subtract_targetsf | gradient[i] = (float)(scaled_probability - (double)targets[i]); | gradient[i] = scaled_probability - targets[i]; | worked out as a double, and rounded once
+include/loss.h | loss_internal_fill_with_nan | nothing | loss_internal_fill_with_nanf() for double | num_fill() of libnum does it for double
+include/loss.h | loss_softmax_cross_entropy_distribution_derivativef | loss_internal_fill_with_nanf(gradient_out, count); | num_fill((float)NAN, gradient_out, count); | libnum has no num_fill() for float
+include/loss.h | loss_softmax_cross_entropy_distribution_derivativel | loss_internal_fill_with_nanl(gradient_out, count); | num_fill((long double)NAN, gradient_out, count); | libnum has no num_fill() for long double
