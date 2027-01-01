@@ -48,18 +48,22 @@ static inline long double loss_quadraticl(long double prediction, long double ta
 }
 
 /**
- * Calculate the derivative of the quadratic loss with respect to the prediction.
+ * Calculate the quadratic loss of one prediction, and its derivative with respect to the
+ * prediction.
  *
  * @param long double prediction
  *   The prediction.
  * @param long double target
  *   The right answer.
+ * @param long double *derivative_out
+ *   Receives the derivative. It must not be NULL: the answer has no way to refuse one.
  *
  * @return long double
- *   The derivative.
+ *   The quadratic loss.
  */
-static inline long double loss_quadratic_derivativel(long double prediction, long double target) {
-  return prediction - target;
+static inline long double loss_quadratic_with_derivativel(long double prediction, long double target, long double *derivative_out) {
+  *derivative_out = prediction - target;
+  return loss_quadraticl(prediction, target);
 }
 
 /**
@@ -103,18 +107,22 @@ static inline long double loss_binary_cross_entropyl(long double logit, long dou
 }
 
 /**
- * Calculate the derivative of the binary cross-entropy loss with respect to the logit.
+ * Calculate the binary cross-entropy loss, and its derivative with respect to the logit.
  *
  * @param long double logit
  *   The prediction: the raw score before the sigmoid.
  * @param long double target
  *   The right answer: the probability of class 1, in the range [0, 1].
+ * @param long double *derivative_out
+ *   Receives the derivative; NaN for a target outside the range [0, 1]. It must not be NULL: the
+ *   answer has no way to refuse one.
  *
  * @return long double
- *   The derivative; NaN for a target outside the range [0, 1].
+ *   The loss; NaN for a target outside the range [0, 1].
  */
-static inline long double loss_binary_cross_entropy_derivativel(long double logit, long double target) {
+static inline long double loss_binary_cross_entropy_with_derivativel(long double logit, long double target, long double *derivative_out) {
   if (!num_is_probabilityl(target)) {
+    *derivative_out = (long double)NAN;
     return (long double)NAN;
   }
   long double absolute_logit = fabsl(logit);
@@ -122,7 +130,8 @@ static inline long double loss_binary_cross_entropy_derivativel(long double logi
 
   // What the prediction gives to the same class. For a sure one, sigmoid(logit) - 1 is 0.
   long double missed_prediction = activation_sigmoidl(-absolute_logit);
-  return (logit > 0) ? missed_probability - missed_prediction : missed_prediction - missed_probability;
+  *derivative_out = (logit > 0) ? missed_probability - missed_prediction : missed_prediction - missed_probability;
+  return loss_binary_cross_entropyl(logit, target);
 }
 
 /**
@@ -240,7 +249,7 @@ static inline long double loss_internal_probability_without_targetl(size_t targe
 }
 
 /**
- * Calculate the gradient of the softmax cross-entropy loss for one target class.
+ * Calculate the softmax cross-entropy loss for one target class, and its gradient.
  *
  * @param size_t target_class
  *   The right answer: the index of the class, counted from 0.
@@ -250,26 +259,36 @@ static inline long double loss_internal_probability_without_targetl(size_t targe
  *   Receives the derivative with respect to each logit. It may be the array of the logits.
  * @param size_t count
  *   How many classes there are, at least 1.
+ * @param long double *loss_out
+ *   Receives the loss, which is infinite when it doesn't fit into the type, as for a target whose
+ *   logit is -infinity.
  *
  * @return enum loss_status
  *   LOSS_OK.
  *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no such class, or the gradient shares only a
- *   part of the logits. Nothing is written then.
+ *   part of the logits. The loss is NaN then, and the gradient stays as it is.
  *   LOSS_NOT_FINITE when the logits have no answer: one is NaN or +infinity, or all are -infinity.
- *   The gradient is NaN then.
+ *   The loss and the gradient are NaN then.
  */
-static inline enum loss_status loss_softmax_cross_entropy_derivativel(size_t target_class, const long double *logits, long double *gradient_out, size_t count) {
-  // No class fits a count of 0, so that one is refused here too.
-  if (target_class >= count) {
+static inline enum loss_status loss_softmax_cross_entropy_with_gradientl(size_t target_class, const long double *logits, long double *gradient_out, size_t count, long double *loss_out) {
+  if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  enum activation_status status = activation_softmaxl(logits, gradient_out, count);
-  if (status == ACTIVATION_BAD_ARGUMENT) {
+  *loss_out = (long double)NAN;
+
+  // The loss is first, because the gradient may be written over the logits.
+  long double loss;
+  enum loss_status status = loss_softmax_cross_entropyl(target_class, logits, count, &loss);
+  if (status == LOSS_BAD_ARGUMENT) {
     return LOSS_BAD_ARGUMENT;
   }
-  if (status != ACTIVATION_OK) {
-    // The softmax has written NaN already.
-    return LOSS_NOT_FINITE;
+  if (activation_softmaxl(logits, gradient_out, count) == ACTIVATION_BAD_ARGUMENT) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  *loss_out = loss;
+  if (status != LOSS_OK) {
+    // The softmax has no answer either, and has written NaN already.
+    return status;
   }
 
   // The probability of the target less 1 is the one of all others, with the other sign. A minus in
@@ -306,21 +325,6 @@ static inline long double loss_internal_sum_class_lossesl(long double largest, c
 }
 
 /**
- * Write NaN in the place of each derivative, for numbers without an answer. So no old one stays
- * there.
- *
- * @param long double *gradient_out
- *   Receives the NaN.
- * @param size_t count
- *   How many derivatives there are.
- */
-static inline void loss_internal_fill_with_nanl(long double *gradient_out, size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    gradient_out[i] = (long double)NAN;
-  }
-}
-
-/**
  * Tell whether the loss of a row can be calculated: the arrays are there, and the gradient shares
  * nothing with the targets, and all or nothing with the logits.
  *
@@ -343,7 +347,7 @@ static inline bool loss_internal_can_comparel(const long double *logits, const l
   if (gradient_out == targets || num_are_shiftedl(targets, gradient_out, count)) {
     return false;
   }
-  return count > 0 && !num_are_shiftedl(logits, gradient_out, count);
+  return !num_are_shiftedl(logits, gradient_out, count);
 }
 
 /**
@@ -406,9 +410,53 @@ static inline void loss_internal_subtract_targetsl(const long double *targets, l
 }
 
 /**
- * Calculate the gradient of the softmax cross-entropy loss against a target distribution.
+ * Write the loss of a row against a target distribution, and its gradient. The caller has looked at
+ * the arrays already.
  *
- * For a row with a single 1, loss_softmax_cross_entropy_derivativel() gives a gradient with all
+ * The loss and the softmax both say whether the logits have an answer. Each of them is asked, so a
+ * refusal of one alone is no answer either.
+ *
+ * @param const long double *logits
+ *   The logits.
+ * @param const long double *targets
+ *   The target of each class.
+ * @param long double *gradient_out
+ *   Receives the derivative with respect to each logit.
+ * @param size_t count
+ *   How many classes there are.
+ * @param long double *loss_out
+ *   Receives the loss. It stays as it is after a refusal.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when there is no class.
+ *   LOSS_NO_PROBABILITY when a target is outside the range [0, 1] or NaN. The gradient is NaN then.
+ *   LOSS_NOT_FINITE when the logits have no answer. The gradient is NaN then.
+ */
+static inline enum loss_status loss_internal_write_loss_and_gradientl(const long double *logits, const long double *targets, long double *gradient_out, size_t count, long double *loss_out) {
+  // The loss is first, because the gradient may be written over the logits.
+  long double loss;
+  enum loss_status status = loss_softmax_cross_entropy_distributionl(logits, targets, count, &loss);
+  if (status == LOSS_BAD_ARGUMENT) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  if (status == LOSS_NO_PROBABILITY) {
+    num_filll((long double)NAN, gradient_out, count);
+    return LOSS_NO_PROBABILITY;
+  }
+  if (activation_softmaxl(logits, gradient_out, count) != ACTIVATION_OK) {
+    num_filll((long double)NAN, gradient_out, count);
+    return LOSS_NOT_FINITE;
+  }
+  loss_internal_subtract_targetsl(targets, gradient_out, count);
+  *loss_out = loss;
+  return status;
+}
+
+/**
+ * Calculate the softmax cross-entropy loss against a target distribution, and its gradient.
+ *
+ * For a row with a single 1, loss_softmax_cross_entropy_with_gradientl() gives a gradient with all
  * its digits.
  *
  * @param const long double *logits
@@ -420,29 +468,30 @@ static inline void loss_internal_subtract_targetsl(const long double *targets, l
  *   Receives the derivative with respect to each logit. It may be the array of the logits.
  * @param size_t count
  *   How many classes there are, at least 1.
+ * @param long double *loss_out
+ *   Receives the loss, which is infinite when it doesn't fit into the type, as for a target above 0
+ *   whose logit is -infinity.
  *
  * @return enum loss_status
  *   LOSS_OK.
  *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no class, or the gradient shares something
- *   with the targets, or only a part of the logits. Nothing is written then.
- *   LOSS_NO_PROBABILITY when a target is outside the range [0, 1] or NaN. The gradient is NaN then.
+ *   with the targets, or only a part of the logits. The loss is NaN then, and the gradient stays as
+ *   it is.
+ *   LOSS_NO_PROBABILITY when a target is outside the range [0, 1] or NaN. The loss and the gradient
+ *   are NaN then.
  *   LOSS_NOT_FINITE when the logits have no answer: one is NaN or +infinity, or all are -infinity.
- *   The gradient is NaN then.
+ *   The loss and the gradient are NaN then.
  */
-static inline enum loss_status loss_softmax_cross_entropy_distribution_derivativel(const long double *logits, const long double *targets, long double *gradient_out, size_t count) {
+static inline enum loss_status loss_softmax_cross_entropy_distribution_with_gradientl(const long double *logits, const long double *targets, long double *gradient_out, size_t count, long double *loss_out) {
+  if (loss_out == NULL) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  *loss_out = (long double)NAN;
   if (!loss_internal_can_comparel(logits, targets, gradient_out, count)) {
     return LOSS_BAD_ARGUMENT;
   }
-  if (!num_are_probabilitiesl(targets, count)) {
-    loss_internal_fill_with_nanl(gradient_out, count);
-    return LOSS_NO_PROBABILITY;
-  }
-  if (activation_softmaxl(logits, gradient_out, count) != ACTIVATION_OK) {
-    // The softmax has written NaN already.
-    return LOSS_NOT_FINITE;
-  }
-  loss_internal_subtract_targetsl(targets, gradient_out, count);
-  return LOSS_OK;
+
+  return loss_internal_write_loss_and_gradientl(logits, targets, gradient_out, count, loss_out);
 }
 
 #endif // LOSS_LONG_DOUBLE_H

@@ -20,6 +20,7 @@
  */
 
 #include <float.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <test.h>
@@ -43,14 +44,17 @@
  */
 static int check_double_case(const struct number_loss *loss, const struct number_case *test) {
   double result = loss->loss((double)test->prediction, (double)test->target);
-  double derivative = loss->derivative((double)test->prediction, (double)test->target);
+  double derivative = 7.0;
+  double loss_beside = loss->with_derivative((double)test->prediction, (double)test->target, &derivative);
   double part = DBL_EPSILON * test->epsilon_count;
   long double loss_difference = unit_test_tolerance(test->loss, part);
   long double derivative_difference = unit_test_tolerance(test->derivative, part);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%s(%Lg, %Lg)", loss->name, test->prediction, test->target); // The room is enough for each name.
   int failure_count = unit_test_value(name, result, (double)test->loss, (double)loss_difference);
-  (void)snprintf(name, sizeof(name), "%s_derivative(%Lg, %Lg)", loss->name, test->prediction, test->target); // The same.
+  (void)snprintf(name, sizeof(name), "%s_with_derivative(%Lg, %Lg)", loss->name, test->prediction, test->target); // The same.
+  bool is_same_loss = unit_test_is_same_number(loss_beside, result);
+  failure_count += unit_test_report(name, is_same_loss, "gives the loss too");
   return failure_count + unit_test_value(name, derivative, (double)test->derivative, (double)derivative_difference);
 }
 
@@ -67,14 +71,17 @@ static int check_double_case(const struct number_loss *loss, const struct number
  */
 static int check_float_case(const struct number_loss *loss, const struct number_case *test) {
   float result = loss->lossf((float)test->prediction, (float)test->target);
-  float derivative = loss->derivativef((float)test->prediction, (float)test->target);
+  float derivative = 7.0F;
+  float loss_beside = loss->with_derivativef((float)test->prediction, (float)test->target, &derivative);
   double part = (double)FLT_EPSILON * test->epsilon_count;
   long double loss_difference = unit_test_tolerance(test->loss, part);
   long double derivative_difference = unit_test_tolerance(test->derivative, part);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%sf(%Lg, %Lg)", loss->name, test->prediction, test->target); // The room is enough for each name.
   int failure_count = unit_test_valuef(name, result, (float)test->loss, (float)loss_difference);
-  (void)snprintf(name, sizeof(name), "%s_derivativef(%Lg, %Lg)", loss->name, test->prediction, test->target); // The same.
+  (void)snprintf(name, sizeof(name), "%s_with_derivativef(%Lg, %Lg)", loss->name, test->prediction, test->target); // The same.
+  bool is_same_loss = unit_test_is_same_numberf(loss_beside, result);
+  failure_count += unit_test_report(name, is_same_loss, "gives the loss too");
   return failure_count + unit_test_valuef(name, derivative, (float)test->derivative, (float)derivative_difference);
 }
 
@@ -92,14 +99,17 @@ static int check_float_case(const struct number_loss *loss, const struct number_
 static int check_long_double_case(const struct number_loss *loss, const struct number_case *test) {
   double epsilon = unit_test_long_double_epsilon();
   long double result = loss->lossl(test->prediction, test->target);
-  long double derivative = loss->derivativel(test->prediction, test->target);
+  long double derivative = 7.0L;
+  long double loss_beside = loss->with_derivativel(test->prediction, test->target, &derivative);
   double part = epsilon * test->epsilon_count;
   long double loss_difference = unit_test_tolerance(test->loss, part);
   long double derivative_difference = unit_test_tolerance(test->derivative, part);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "%sl(%Lg, %Lg)", loss->name, test->prediction, test->target); // The room is enough for each name.
   int failure_count = unit_test_valuel(name, result, test->loss, loss_difference);
-  (void)snprintf(name, sizeof(name), "%s_derivativel(%Lg, %Lg)", loss->name, test->prediction, test->target); // The same.
+  (void)snprintf(name, sizeof(name), "%s_with_derivativel(%Lg, %Lg)", loss->name, test->prediction, test->target); // The same.
+  bool is_same_loss = unit_test_is_same_numberl(loss_beside, result);
+  failure_count += unit_test_report(name, is_same_loss, "gives the loss too");
   return failure_count + unit_test_valuel(name, derivative, test->derivative, derivative_difference);
 }
 
@@ -225,9 +235,12 @@ struct slope_check {
 /** {@inheritdoc} */
 int check_number_slope(const struct number_loss *loss, double prediction, double target) {
   struct slope_place place = {.loss = loss, .prediction = prediction, .target = target};
-  double derivative = loss->derivative(prediction, target);
-  float derivativef = loss->derivativef((float)prediction, (float)target);
-  long double derivativel = loss->derivativel((long double)prediction, (long double)target);
+  double derivative = 0.0;
+  (void)loss->with_derivative(prediction, target, &derivative); // The slope is measured on the loss alone.
+  float derivativef = 0.0F;
+  (void)loss->with_derivativef((float)prediction, (float)target, &derivativef); // The same.
+  long double derivativel = 0.0L;
+  (void)loss->with_derivativel((long double)prediction, (long double)target, &derivativel); // The same.
   const struct slope_check checks[] = {
     {"double", calculate_double_loss, derivative, 1e-4, 1e-9},
     {"float", calculate_float_loss, (double)derivativef, 1e-2, 1e-4},

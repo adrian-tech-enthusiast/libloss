@@ -86,6 +86,11 @@ int check_softmax_case(const struct softmax_loss *loss, const struct softmax_cas
   for (size_t i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
     right_count += is_right_at(test, &answer, i, loss->epsilon) ? 1 : 0;
   }
+  long double expected = (test->gradient_status == test->status) ? test->loss : (long double)NAN;
+  bool is_right_beside = is_close(answer.loss_beside_gradient, expected, error);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "the loss of %s", loss->gradient_name); // The room is enough for each name.
+  failure_count += unit_test_report(name, is_right_beside, test->call.name);
   bool has_passed = (answer.gradient_status == test->gradient_status && right_count == SOFTMAX_ROOM_SIZE);
   return failure_count + unit_test_report(loss->gradient_name, has_passed, test->call.name);
 }

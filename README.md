@@ -11,7 +11,7 @@ library is headers alone.
 
 ## Features
 
-- **Every loss has its derivative,** which is what training needs.
+- **One call gives the loss and its derivative,** so the two always belong to the same prediction.
 - **Three precisions:** each function comes for `double`, for `float` with the suffix `f`, and for
   `long double` with the suffix `l`. Each precision has a header of its own.
 - **Finite for large scores:** both cross-entropies are computed from the logits, not from
@@ -20,7 +20,7 @@ library is headers alone.
   has a sentence for it. The loss is NaN then, so no program goes on with an old one.
 - **All digits for a sure prediction:** a loss or a gradient that is close to 0 isn't rounded to 0.
   Only the gradient against a row of probabilities is a difference, which can be 0 there. For one
-  right class, `loss_softmax_cross_entropy_derivative()` has all digits.
+  right class, `loss_softmax_cross_entropy_with_gradient()` has all digits.
 - **Nothing to link:** no library file, no global state, no allocation.
 
 ## Standards and papers
@@ -82,24 +82,22 @@ The quadratic loss of one prediction, and the loss of a classifier with three cl
 
 int main(void) {
   // The prediction is 0.9, and the right answer 1.
-  double quadratic_loss = loss_quadratic(0.9, 1.0);
+  double derivative;
+  double quadratic_loss = loss_quadratic_with_derivative(0.9, 1.0, &derivative);
   printf("quadratic loss: %f\n", quadratic_loss);
+  printf("its derivative: %f\n", derivative);
 
   // The scores of three classes; the right one is class 2.
   const double logits[] = {1.0, 2.0, 3.0};
+  double gradient[3];
   double class_loss;
-  enum loss_status status = loss_softmax_cross_entropy(2, logits, 3, &class_loss);
+  enum loss_status status = loss_softmax_cross_entropy_with_gradient(2, logits, gradient, 3, &class_loss);
   if (status != LOSS_OK) {
     const char *text = loss_status_text(status);
     fprintf(stderr, "cross-entropy: %s\n", text);
     return 1;
   }
   printf("cross-entropy:  %f\n", class_loss);
-  double gradient[3];
-  status = loss_softmax_cross_entropy_derivative(2, logits, gradient, 3);
-  if (status != LOSS_OK) {
-    return 1;
-  }
   printf("its gradient:   %f %f %f\n", gradient[0], gradient[1], gradient[2]);
   return 0;
 }
@@ -109,6 +107,7 @@ It prints:
 
 ```text
 quadratic loss: 0.005000
+its derivative: -0.100000
 cross-entropy:  0.407606
 its gradient:   0.090031 0.244728 -0.334759
 ```
@@ -138,15 +137,17 @@ The ones for `double`:
 | Function | What it does |
 |---|---|
 | `double loss_quadratic(double prediction, double target)` | the quadratic loss of one value |
+| `double loss_quadratic_with_derivative(double prediction, double target, double *derivative_out)` | the same, and its derivative |
 | `double loss_binary_cross_entropy(double logit, double target)` | binary cross-entropy, from the logit |
+| `double loss_binary_cross_entropy_with_derivative(double logit, double target, double *derivative_out)` | the same, and its derivative |
 | `enum loss_status loss_softmax_cross_entropy(size_t target_class, const double *logits, size_t count, double *loss_out)` | softmax cross-entropy, for the class with the number `target_class` |
+| `enum loss_status loss_softmax_cross_entropy_with_gradient(size_t target_class, const double *logits, double *gradient_out, size_t count, double *loss_out)` | the same, and its gradient |
 | `enum loss_status loss_softmax_cross_entropy_distribution(const double *logits, const double *targets, size_t count, double *loss_out)` | softmax cross-entropy against a probability for each class. Each is in [0, 1], and they need not add up to 1. |
+| `enum loss_status loss_softmax_cross_entropy_distribution_with_gradient(const double *logits, const double *targets, double *gradient_out, size_t count, double *loss_out)` | the same, and its gradient |
 | `const char* loss_status_text(enum loss_status status)` | the sentence for a status |
 
-Each loss has its derivative under the same name with `_derivative` behind it, and the suffix of the
-precision comes last: `loss_quadratic_derivativef()`. The two for softmax write the gradient into
-`gradient_out`, which may be the array of the logits. The answer of a function for an array says
-whether it worked:
+A gradient has the derivative with respect to each number of the array, and may be written over the
+predictions. The answer of a function for an array says whether it worked:
 
 | Status | When | What stands in the outputs |
 |---|---|---|
@@ -164,7 +165,7 @@ change in each version.
 ## How it is built
 
 Each of the three headers with functions has the same four parts, in this order. In each one,
-the loss comes first, and its derivative behind it:
+the loss alone comes first, and the one with its derivative behind it:
 
 | Part | Its functions | What it takes from libactivation | What it takes from libnum |
 |---|---|---|---|

@@ -34,7 +34,7 @@
 /**
  * The loss with its derivative, in the three precisions.
  */
-static const struct number_loss binary_cross_entropy = {"loss_binary_cross_entropy", loss_binary_cross_entropy, loss_binary_cross_entropyf, loss_binary_cross_entropyl, loss_binary_cross_entropy_derivative, loss_binary_cross_entropy_derivativef, loss_binary_cross_entropy_derivativel};
+static const struct number_loss binary_cross_entropy = {"loss_binary_cross_entropy", loss_binary_cross_entropy, loss_binary_cross_entropyf, loss_binary_cross_entropyl, loss_binary_cross_entropy_with_derivative, loss_binary_cross_entropy_with_derivativef, loss_binary_cross_entropy_with_derivativel};
 
 /**
  * Logits and targets, with the loss and its derivative. Both are NaN for a target that is no
@@ -92,21 +92,23 @@ static const struct number_case cases[] = {
  *   The number of failures.
  */
 static int check_small_results(void) {
-  double loss = loss_binary_cross_entropy(740.0, 1.0);
-  double derivative = loss_binary_cross_entropy_derivative(740.0, 1.0);
-  float lossf = loss_binary_cross_entropyf(-90.0F, 0.0F);
-  float derivativef = loss_binary_cross_entropy_derivativef(-90.0F, 0.0F);
+  double derivative = 0.0;
+  double loss = loss_binary_cross_entropy_with_derivative(740.0, 1.0, &derivative);
+  float derivativef = 0.0F;
+  float lossf = loss_binary_cross_entropy_with_derivativef(-90.0F, 0.0F, &derivativef);
 
   // exp(-|logit|) is all of the derivative there, because 1 + exp(-|logit|) is rounded to 1.
-  long double derivativel = loss_binary_cross_entropy_derivativel(11390.0L, 1.0L);
+  long double derivativel = 0.0L;
+  long double lossl = loss_binary_cross_entropy_with_derivativel(11390.0L, 1.0L, &derivativel);
   long double expected = 0.0L - expl(-11390.0L);
 
   // The distance between two numbers there is 0x1p-1074, and 0x1p-149 for a float.
   int failure_count = unit_test_value("loss_binary_cross_entropy(740, 1)", loss, 4.188739880048049e-322, 0x1p-1073);
-  failure_count += unit_test_value("loss_binary_cross_entropy_derivative(740, 1)", derivative, -4.188739880048049e-322, 0x1p-1073);
+  failure_count += unit_test_value("the derivative of loss_binary_cross_entropy(740, 1)", derivative, -4.188739880048049e-322, 0x1p-1073);
   failure_count += unit_test_valuef("loss_binary_cross_entropyf(-90, 0)", lossf, 8.194012623990515e-40F, 0x1p-148F);
-  failure_count += unit_test_valuef("loss_binary_cross_entropy_derivativef(-90, 0)", derivativef, 8.194012623990515e-40F, 0x1p-148F);
-  return failure_count + unit_test_valuel("loss_binary_cross_entropy_derivativel(11390, 1)", derivativel, expected, 0.0L);
+  failure_count += unit_test_valuef("the derivative of loss_binary_cross_entropyf(-90, 0)", derivativef, 8.194012623990515e-40F, 0x1p-148F);
+  failure_count += unit_test_valuel("loss_binary_cross_entropyl(11390, 1)", lossl, 0.0L - expected, 0.0L);
+  return failure_count + unit_test_valuel("the derivative of loss_binary_cross_entropyl(11390, 1)", derivativel, expected, 0.0L);
 }
 
 /** {@inheritdoc} */

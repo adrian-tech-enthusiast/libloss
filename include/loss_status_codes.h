@@ -33,7 +33,7 @@ enum loss_status {
 
   /**
    * The call is wrong: a pointer is NULL, there is no such class, or the gradient shares a part of
-   * the arrays that it is made of. The loss is NaN, and a gradient stays as it is.
+   * the arrays that it is made of. The loss is NaN, and the gradient stays as it is.
    */
   LOSS_BAD_ARGUMENT = 1,
 

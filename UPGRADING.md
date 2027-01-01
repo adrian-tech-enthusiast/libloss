@@ -10,10 +10,12 @@ pointer.
 
 | Version 2 | Version 3 |
 |---|---|
+| `loss_quadratic(p, t)` and `loss_quadratic_derivative(p, t)` | `loss_quadratic_with_derivative(p, t, &derivative)` |
+| `loss_binary_cross_entropy(logit, t)` and its `_derivative` | `loss_binary_cross_entropy_with_derivative(logit, t, &derivative)` |
 | `loss = loss_softmax_cross_entropy(logits, count, target_class)` | `status = loss_softmax_cross_entropy(target_class, logits, count, &loss)` |
-| `loss_softmax_cross_entropy_derivative(logits, count, target_class, gradient) == NULL` | `loss_softmax_cross_entropy_derivative(target_class, logits, gradient, count) != LOSS_OK` |
+| `loss_softmax_cross_entropy_derivative(logits, count, target_class, gradient) == NULL` | `loss_softmax_cross_entropy_with_gradient(target_class, logits, gradient, count, &loss) != LOSS_OK` |
 | `loss = loss_softmax_cross_entropy_distribution(logits, targets, count)` | `status = loss_softmax_cross_entropy_distribution(logits, targets, count, &loss)` |
-| `loss_softmax_cross_entropy_distribution_derivative(logits, targets, count, gradient) == NULL` | `loss_softmax_cross_entropy_distribution_derivative(logits, targets, gradient, count) != LOSS_OK` |
+| `loss_softmax_cross_entropy_distribution_derivative(logits, targets, count, gradient) == NULL` | `loss_softmax_cross_entropy_distribution_with_gradient(logits, targets, gradient, count, &loss) != LOSS_OK` |
 | an `int` as the count or as the class | a `size_t` |
 | `loss_quadraticf()`, `loss_quadraticl()` and each other function for `float` or `long double` | the same, with `#include <loss_float.h>` or `#include <loss_long_double.h>` |
 
