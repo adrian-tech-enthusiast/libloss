@@ -24,6 +24,7 @@
 #include "quadratic_unit_tests.h"
 #include "softmax_cross_entropy_distribution_unit_tests.h"
 #include "softmax_cross_entropy_unit_tests.h"
+#include "status_unit_tests.h"
 
 /**
  * The groups of tests, in the order in which they run.
@@ -33,6 +34,7 @@ static const struct unit_test_group groups[] = {
   {"the binary cross-entropy", run_binary_cross_entropy_unit_tests},
   {"the softmax cross-entropy against one class", run_softmax_cross_entropy_unit_tests},
   {"the softmax cross-entropy against a probability for each class", run_softmax_cross_entropy_distribution_unit_tests},
+  {"the sentences for the statuses", run_status_unit_tests},
 };
 
 /**
