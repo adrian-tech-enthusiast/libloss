@@ -265,9 +265,9 @@ int run_softmax_cross_entropy_unit_tests(void) {
   // Where a long double keeps no more digits than a double, it has no larger numbers either.
   long double long_largest = (long_epsilon == DBL_EPSILON) ? (long double)DBL_MAX : LDBL_MAX;
   const struct array_loss losses[] = {
-    {"loss_softmax_cross_entropy()", "loss_softmax_cross_entropy_with_gradient()", call_double_loss, DBL_EPSILON, 1e-4, 1e-9, DBL_MAX},
-    {"loss_softmax_cross_entropyf()", "loss_softmax_cross_entropy_with_gradientf()", call_float_loss, (double)FLT_EPSILON, 1e-2, 1e-4, (long double)FLT_MAX},
-    {"loss_softmax_cross_entropyl()", "loss_softmax_cross_entropy_with_gradientl()", call_long_double_loss, long_epsilon, 1e-4, 1e-9, long_largest},
+    {"loss_softmax_cross_entropy()", "loss_softmax_cross_entropy_with_gradient()", call_double_loss, DBL_EPSILON, 2e-3, 1e-11, DBL_MAX},
+    {"loss_softmax_cross_entropyf()", "loss_softmax_cross_entropy_with_gradientf()", call_float_loss, (double)FLT_EPSILON, 0.05, 1e-4, (long double)FLT_MAX},
+    {"loss_softmax_cross_entropyl()", "loss_softmax_cross_entropy_with_gradientl()", call_long_double_loss, long_epsilon, 2e-3, 1e-11, long_largest},
   };
   int failure_count = check_many_classes();
   failure_count += check_missing_place();

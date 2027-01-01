@@ -23,6 +23,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <gradient_check.h>
+#include <parameter.h>
 #include <test.h>
 #include "array_case.h"
 
@@ -147,18 +149,17 @@ int check_array_slopes(const struct array_loss *loss, const struct array_call *c
   struct array_answer answer;
   loss->run(call, &answer);
   struct slope_place place = {.loss = loss, .call = call};
+  double gradient[ARRAY_COUNT] = {0.0};
   for (size_t i = 0; i < call->count; i++) {
     place.predictions[i] = (double)call->room[call->prediction_place + i];
+    gradient[i] = (double)answer.room[call->gradient_place + i];
   }
-  double slopes[ARRAY_COUNT] = {0.0};
-  int measured = unit_test_measure_slopes(place.predictions, call->count, loss->step, calculate_loss, &place, slopes);
-  int failure_count = unit_test_report(loss->gradient_name, measured == 0, "the loss has a slope for each prediction");
-  for (size_t i = 0; i < call->count; i++) {
-    char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "%s, %s: the slope at prediction %zu", loss->gradient_name, call->name, i); // The room is enough for each name.
-    failure_count += unit_test_value(name, (double)answer.room[call->gradient_place + i], slopes[i], loss->tolerance);
-  }
-  return failure_count;
+  const struct parameter_block block = {.values = place.predictions, .gradient = gradient, .count = call->count};
+  const struct gradient_check_loss slopes = {.calculate = calculate_loss, .context = &place, .formula = GRADIENT_CHECK_FOUR_LOSSES, .step = loss->step, .error_limit = loss->error_limit};
+  struct gradient_check_result result;
+  enum gradient_check_status status = gradient_check_block(&block, &slopes, &result);
+  const char *sentence = gradient_check_status_text(status);
+  return unit_test_report(loss->gradient_name, status == GRADIENT_CHECK_OK && result.value_count == call->count, sentence);
 }
 
 /** {@inheritdoc} */

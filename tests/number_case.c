@@ -23,6 +23,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <gradient_check.h>
+#include <parameter.h>
 #include <test.h>
 #include "number_case.h"
 
@@ -206,9 +208,9 @@ struct slope_check {
   /**
    * The function that calculates the loss.
    *
-   * @var unit_test_loss_function calculate_loss.
+   * @var gradient_check_loss_function calculate_loss.
    */
-  unit_test_loss_function calculate_loss;
+  gradient_check_loss_function calculate_loss;
 
   /**
    * The derivative.
@@ -225,11 +227,11 @@ struct slope_check {
   double step;
 
   /**
-   * How far the derivative may be from the slope.
+   * How far the derivative may be from the slope, as a part of the slope.
    *
-   * @var double tolerance.
+   * @var double error_limit.
    */
-  double tolerance;
+  double error_limit;
 };
 
 /** {@inheritdoc} */
@@ -241,19 +243,21 @@ int check_number_slope(const struct number_loss *loss, double prediction, double
   (void)loss->with_derivativef((float)prediction, (float)target, &derivativef); // The same.
   long double derivativel = 0.0L;
   (void)loss->with_derivativel((long double)prediction, (long double)target, &derivativel); // The same.
-  const struct slope_check checks[] = {
-    {"double", calculate_double_loss, derivative, 1e-4, 1e-9},
-    {"float", calculate_float_loss, (double)derivativef, 1e-2, 1e-4},
-    {"long double", calculate_long_double_loss, (double)derivativel, 1e-4, 1e-9},
+  struct slope_check checks[] = {
+    {"double", calculate_double_loss, derivative, 2e-3, 1e-11},
+    {"float", calculate_float_loss, (double)derivativef, 0.05, 1e-4},
+    {"long double", calculate_long_double_loss, (double)derivativel, 2e-3, 1e-11},
   };
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(checks) / sizeof(checks[0]); i++) {
-    double slope = 0.0;
-    int status = unit_test_measure_slopes(&place.prediction, 1, checks[i].step, checks[i].calculate_loss, &place, &slope);
+    const struct parameter_block block = {.values = &place.prediction, .gradient = &checks[i].derivative, .count = 1};
+    const struct gradient_check_loss slope = {.calculate = checks[i].calculate_loss, .context = &place, .formula = GRADIENT_CHECK_FOUR_LOSSES, .step = checks[i].step, .error_limit = checks[i].error_limit};
+    struct gradient_check_result result;
+    enum gradient_check_status status = gradient_check_block(&block, &slope, &result);
+    const char *sentence = gradient_check_status_text(status);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "the slope of %s(%g, %g) for a %s", loss->name, prediction, target, checks[i].precision); // The room is enough for each name.
-    failure_count += unit_test_report(name, status == 0, "can be measured");
-    failure_count += unit_test_value(name, checks[i].derivative, slope, checks[i].tolerance);
+    failure_count += unit_test_report(name, status == GRADIENT_CHECK_OK, sentence);
   }
   return failure_count;
 }

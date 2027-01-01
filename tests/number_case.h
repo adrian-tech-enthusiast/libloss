@@ -217,14 +217,14 @@ struct number_case {
 int check_number_case(const struct number_loss *loss, const struct number_case *test);
 
 /**
- * Compare the derivative with the slope of the loss between two predictions that are close
- * together, in the three precisions. A formula that is wrong shows here, also when the expected
- * values come from the same formula.
+ * Compare the derivative with the slope of the loss, which is measured around the prediction, in
+ * the three precisions. A formula that is wrong shows here, also when the expected values come from
+ * the same formula.
  *
  * @param const struct number_loss *loss
  *   The loss.
  * @param double prediction
- *   The prediction between the two.
+ *   The prediction.
  * @param double target
  *   The right answer.
  *
