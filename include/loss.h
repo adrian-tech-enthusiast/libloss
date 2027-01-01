@@ -141,21 +141,6 @@ static inline double loss_quadratic_with_derivative(double prediction, double ta
  */
 
 /**
- * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
- * an infinity of a long double for a finite number under Valgrind, which has no long double of its
- * own.
- *
- * @param double x
- *   The number.
- *
- * @return bool
- *   true when it is; otherwise false, also for NaN.
- */
-static inline bool loss_internal_is_finite(double x) {
-  return x - x == 0;
-}
-
-/**
  * Tell whether a loss of two arrays can be calculated: the arrays are there, and the gradient
  * shares nothing with the targets, and all or nothing with the predictions.
  *
@@ -210,7 +195,7 @@ static inline enum loss_status loss_half_squared_error_sum(const double *predict
   }
   double sum = 0;
   for (size_t i = 0; i < count; i++) {
-    if (!loss_internal_is_finite(predictions[i] - targets[i])) {
+    if (!num_is_finite(predictions[i] - targets[i])) {
       return LOSS_NOT_FINITE;
     }
     sum += loss_quadratic(predictions[i], targets[i]);
@@ -535,7 +520,7 @@ static inline enum loss_status loss_softmax_cross_entropy(size_t target_class, c
     return LOSS_BAD_ARGUMENT;
   }
   double largest = num_largest(logits, count);
-  if (!loss_internal_is_finite(largest)) {
+  if (!num_is_finite(largest)) {
     return LOSS_NOT_FINITE;
   }
   double sum = loss_internal_exponential_sum_without_largest(largest, logits, count);
@@ -715,7 +700,7 @@ static inline enum loss_status loss_softmax_cross_entropy_distribution(const dou
     return LOSS_NO_PROBABILITY;
   }
   double largest = num_largest(logits, count);
-  if (!loss_internal_is_finite(largest)) {
+  if (!num_is_finite(largest)) {
     return LOSS_NOT_FINITE;
   }
   *loss_out = loss_internal_sum_class_losses(largest, logits, targets, count);
@@ -943,7 +928,7 @@ static inline size_t loss_internal_add_bits(const double *probabilities, const b
   double sum = 0;
   for (size_t i = 0; i < count; i++) {
     double loss = loss_log_loss_bits(happened[i], probabilities[i]);
-    if (!loss_internal_is_finite(loss)) {
+    if (!num_is_finite(loss)) {
       *sum_out = loss;
       return i;
     }

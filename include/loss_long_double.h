@@ -68,21 +68,6 @@ static inline long double loss_quadratic_with_derivativel(long double prediction
 }
 
 /**
- * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
- * an infinity of a long double for a finite number under Valgrind, which has no long double of its
- * own.
- *
- * @param long double x
- *   The number.
- *
- * @return bool
- *   true when it is; otherwise false, also for NaN.
- */
-static inline bool loss_internal_is_finitel(long double x) {
-  return x - x == 0;
-}
-
-/**
  * Tell whether a loss of two arrays can be calculated: the arrays are there, and the gradient
  * shares nothing with the targets, and all or nothing with the predictions.
  *
@@ -137,7 +122,7 @@ static inline enum loss_status loss_half_squared_error_suml(const long double *p
   }
   long double sum = 0;
   for (size_t i = 0; i < count; i++) {
-    if (!loss_internal_is_finitel(predictions[i] - targets[i])) {
+    if (!num_is_finitel(predictions[i] - targets[i])) {
       return LOSS_NOT_FINITE;
     }
     sum += loss_quadraticl(predictions[i], targets[i]);
@@ -389,7 +374,7 @@ static inline enum loss_status loss_softmax_cross_entropyl(size_t target_class, 
     return LOSS_BAD_ARGUMENT;
   }
   long double largest = num_largestl(logits, count);
-  if (!loss_internal_is_finitel(largest)) {
+  if (!num_is_finitel(largest)) {
     return LOSS_NOT_FINITE;
   }
   long double sum = loss_internal_exponential_sum_without_largestl(largest, logits, count);
@@ -534,7 +519,7 @@ static inline enum loss_status loss_softmax_cross_entropy_distributionl(const lo
     return LOSS_NO_PROBABILITY;
   }
   long double largest = num_largestl(logits, count);
-  if (!loss_internal_is_finitel(largest)) {
+  if (!num_is_finitel(largest)) {
     return LOSS_NOT_FINITE;
   }
   *loss_out = loss_internal_sum_class_lossesl(largest, logits, targets, count);
@@ -739,7 +724,7 @@ static inline size_t loss_internal_add_bitsl(const long double *probabilities, c
   long double sum = 0;
   for (size_t i = 0; i < count; i++) {
     long double loss = loss_log_loss_bitsl(happened[i], probabilities[i]);
-    if (!loss_internal_is_finitel(loss)) {
+    if (!num_is_finitel(loss)) {
       *sum_out = loss;
       return i;
     }
