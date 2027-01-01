@@ -21,12 +21,14 @@
 #ifndef SQUARED_ERROR_UNIT_TESTS_H
 #define SQUARED_ERROR_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Compare half the sum and the mean of the squared errors, and their gradients, with known values.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_squared_error_unit_tests(void);
+size_t run_squared_error_unit_tests(void);
 
 #endif // SQUARED_ERROR_UNIT_TESTS_H

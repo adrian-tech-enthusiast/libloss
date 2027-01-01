@@ -22,6 +22,8 @@
 #ifndef NUMBER_CASE_H
 #define NUMBER_CASE_H
 
+#include <stddef.h>
+
 /**
  * A loss of two numbers, for double.
  *
@@ -211,10 +213,10 @@ struct number_case {
  * @param const struct number_case *test
  *   The case.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-int check_number_case(const struct number_loss *loss, const struct number_case *test);
+size_t check_number_case(const struct number_loss *loss, const struct number_case *test);
 
 /**
  * Compare the derivative with the slope of the loss, which is measured around the prediction, in
@@ -228,9 +230,9 @@ int check_number_case(const struct number_loss *loss, const struct number_case *
  * @param double target
  *   The right answer.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-int check_number_slope(const struct number_loss *loss, double prediction, double target);
+size_t check_number_slope(const struct number_loss *loss, double prediction, double target);
 
 #endif // NUMBER_CASE_H

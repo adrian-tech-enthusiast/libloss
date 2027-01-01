@@ -26,8 +26,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <test.h>
+#include <test_float.h>
+#include <test_long_double.h>
 #include "../include/loss.h"
 #include "../include/loss_float.h"
 #include "../include/loss_long_double.h"
@@ -172,21 +173,19 @@ static const struct sum_case sum_cases[] = {
  * @param const struct one_case *test
  *   The case.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_double_loss(const struct one_case *test) {
+static size_t check_double_loss(const struct one_case *test) {
   double natural = loss_log_loss(test->happened, (double)test->probability);
   double bits = loss_log_loss_bits(test->happened, (double)test->probability);
-  long double part = 4 * (long double)DBL_EPSILON;
-  long double natural_tolerance = unit_test_tolerance(test->natural, (double)part);
-  long double bits_tolerance = unit_test_tolerance(test->bits, (double)part);
-  bool is_natural = unit_test_is_closel((long double)natural, test->natural, natural_tolerance);
-  bool is_bits = unit_test_is_closel((long double)bits, test->bits, bits_tolerance);
+  struct unit_test_tolerance tolerance = unit_test_within_part(4 * DBL_EPSILON);
+  bool is_natural = unit_test_is_closel(tolerance, (long double)natural, test->natural);
+  bool is_bits = unit_test_is_closel(tolerance, (long double)bits, test->bits);
   bool is_natural_negative = signbit(natural);
   bool is_bits_negative = signbit(bits);
-  int failure_count = unit_test_report("loss_log_loss()", is_natural && !is_natural_negative, test->name);
-  return failure_count + unit_test_report("loss_log_loss_bits()", is_bits && !is_bits_negative, test->name);
+  size_t failure_count = unit_test_report("loss_log_loss()", test->name, is_natural && !is_natural_negative);
+  return failure_count + unit_test_report("loss_log_loss_bits()", test->name, is_bits && !is_bits_negative);
 }
 
 /**
@@ -195,21 +194,19 @@ static int check_double_loss(const struct one_case *test) {
  * @param const struct one_case *test
  *   The case.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_float_loss(const struct one_case *test) {
+static size_t check_float_loss(const struct one_case *test) {
   float natural = loss_log_lossf(test->happened, (float)test->probability);
   float bits = loss_log_loss_bitsf(test->happened, (float)test->probability);
-  long double part = 4 * (long double)FLT_EPSILON;
-  long double natural_tolerance = unit_test_tolerance(test->natural, (double)part);
-  long double bits_tolerance = unit_test_tolerance(test->bits, (double)part);
-  bool is_natural = unit_test_is_closel((long double)natural, test->natural, natural_tolerance);
-  bool is_bits = unit_test_is_closel((long double)bits, test->bits, bits_tolerance);
+  struct unit_test_tolerance tolerance = unit_test_within_part(4 * (double)FLT_EPSILON);
+  bool is_natural = unit_test_is_closel(tolerance, (long double)natural, test->natural);
+  bool is_bits = unit_test_is_closel(tolerance, (long double)bits, test->bits);
   bool is_natural_negative = signbit(natural);
   bool is_bits_negative = signbit(bits);
-  int failure_count = unit_test_report("loss_log_lossf()", is_natural && !is_natural_negative, test->name);
-  return failure_count + unit_test_report("loss_log_loss_bitsf()", is_bits && !is_bits_negative, test->name);
+  size_t failure_count = unit_test_report("loss_log_lossf()", test->name, is_natural && !is_natural_negative);
+  return failure_count + unit_test_report("loss_log_loss_bitsf()", test->name, is_bits && !is_bits_negative);
 }
 
 /**
@@ -218,21 +215,20 @@ static int check_float_loss(const struct one_case *test) {
  * @param const struct one_case *test
  *   The case.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_long_double_loss(const struct one_case *test) {
+static size_t check_long_double_loss(const struct one_case *test) {
   long double natural = loss_log_lossl(test->happened, test->probability);
   long double bits = loss_log_loss_bitsl(test->happened, test->probability);
-  long double part = 4 * (long double)unit_test_long_double_epsilon();
-  long double natural_tolerance = unit_test_tolerance(test->natural, (double)part);
-  long double bits_tolerance = unit_test_tolerance(test->bits, (double)part);
-  bool is_natural = unit_test_is_closel(natural, test->natural, natural_tolerance);
-  bool is_bits = unit_test_is_closel(bits, test->bits, bits_tolerance);
+  double epsilon = unit_test_long_double_epsilon();
+  struct unit_test_tolerance tolerance = unit_test_within_part(4 * epsilon);
+  bool is_natural = unit_test_is_closel(tolerance, natural, test->natural);
+  bool is_bits = unit_test_is_closel(tolerance, bits, test->bits);
   bool is_natural_negative = signbit(natural);
   bool is_bits_negative = signbit(bits);
-  int failure_count = unit_test_report("loss_log_lossl()", is_natural && !is_natural_negative, test->name);
-  return failure_count + unit_test_report("loss_log_loss_bitsl()", is_bits && !is_bits_negative, test->name);
+  size_t failure_count = unit_test_report("loss_log_lossl()", test->name, is_natural && !is_natural_negative);
+  return failure_count + unit_test_report("loss_log_loss_bitsl()", test->name, is_bits && !is_bits_negative);
 }
 
 /**
@@ -241,10 +237,10 @@ static int check_long_double_loss(const struct one_case *test) {
  * @param const struct sum_case *test
  *   The case.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_double_sum(const struct sum_case *test) {
+static size_t check_double_sum(const struct sum_case *test) {
   double probabilities[SUM_COUNT];
   for (size_t i = 0; i < SUM_COUNT; i++) {
     probabilities[i] = (double)test->probabilities[i];
@@ -255,9 +251,9 @@ static int check_double_sum(const struct sum_case *test) {
   enum loss_status status = loss_log_loss_bits_sum(probabilities, test->happened, test->count, &loss, &refused);
   enum loss_status status_alone = loss_log_loss_bits_sum(probabilities, test->happened, test->count, &loss_alone, NULL);
   bool is_right = unit_test_is_same_numberl((long double)loss, test->loss);
-  int failure_count = unit_test_report("loss_log_loss_bits_sum()", is_right && status == test->status && refused == test->refused, test->name);
+  size_t failure_count = unit_test_report("loss_log_loss_bits_sum()", test->name, is_right && status == test->status && refused == test->refused);
   bool is_same = unit_test_is_same_number(loss_alone, loss);
-  return failure_count + unit_test_report("loss_log_loss_bits_sum() without a place for the index", is_same && status_alone == status, test->name);
+  return failure_count + unit_test_report("loss_log_loss_bits_sum() without a place for the index", test->name, is_same && status_alone == status);
 }
 
 /**
@@ -266,10 +262,10 @@ static int check_double_sum(const struct sum_case *test) {
  * @param const struct sum_case *test
  *   The case.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_float_sum(const struct sum_case *test) {
+static size_t check_float_sum(const struct sum_case *test) {
   float probabilities[SUM_COUNT];
   for (size_t i = 0; i < SUM_COUNT; i++) {
     probabilities[i] = (float)test->probabilities[i];
@@ -280,9 +276,9 @@ static int check_float_sum(const struct sum_case *test) {
   enum loss_status status = loss_log_loss_bits_sumf(probabilities, test->happened, test->count, &loss, &refused);
   enum loss_status status_alone = loss_log_loss_bits_sumf(probabilities, test->happened, test->count, &loss_alone, NULL);
   bool is_right = unit_test_is_same_numberl((long double)loss, test->loss);
-  int failure_count = unit_test_report("loss_log_loss_bits_sumf()", is_right && status == test->status && refused == test->refused, test->name);
+  size_t failure_count = unit_test_report("loss_log_loss_bits_sumf()", test->name, is_right && status == test->status && refused == test->refused);
   bool is_same = unit_test_is_same_numberf(loss_alone, loss);
-  return failure_count + unit_test_report("loss_log_loss_bits_sumf() without a place for the index", is_same && status_alone == status, test->name);
+  return failure_count + unit_test_report("loss_log_loss_bits_sumf() without a place for the index", test->name, is_same && status_alone == status);
 }
 
 /**
@@ -291,10 +287,10 @@ static int check_float_sum(const struct sum_case *test) {
  * @param const struct sum_case *test
  *   The case.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_long_double_sum(const struct sum_case *test) {
+static size_t check_long_double_sum(const struct sum_case *test) {
   long double probabilities[SUM_COUNT];
   for (size_t i = 0; i < SUM_COUNT; i++) {
     probabilities[i] = test->probabilities[i];
@@ -305,18 +301,18 @@ static int check_long_double_sum(const struct sum_case *test) {
   enum loss_status status = loss_log_loss_bits_suml(probabilities, test->happened, test->count, &loss, &refused);
   enum loss_status status_alone = loss_log_loss_bits_suml(probabilities, test->happened, test->count, &loss_alone, NULL);
   bool is_right = unit_test_is_same_numberl(loss, test->loss);
-  int failure_count = unit_test_report("loss_log_loss_bits_suml()", is_right && status == test->status && refused == test->refused, test->name);
+  size_t failure_count = unit_test_report("loss_log_loss_bits_suml()", test->name, is_right && status == test->status && refused == test->refused);
   bool is_same = unit_test_is_same_numberl(loss_alone, loss);
-  return failure_count + unit_test_report("loss_log_loss_bits_suml() without a place for the index", is_same && status_alone == status, test->name);
+  return failure_count + unit_test_report("loss_log_loss_bits_suml() without a place for the index", test->name, is_same && status_alone == status);
 }
 
 /**
  * Leave out each array and the place for the loss, for double.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_missing_double(void) {
+static size_t check_missing_double(void) {
   const double probabilities[] = {1, 1};
   const bool happened[] = {true, true};
   double first = 7;
@@ -329,16 +325,16 @@ static int check_missing_double(void) {
   is_refused = is_refused && loss_log_loss_bits_sum(probabilities, happened, 2, NULL, &refused_third) == LOSS_BAD_ARGUMENT;
   bool is_cleared = isnan(first) && isnan(second);
   bool has_no_index = (refused_first == SIZE_MAX && refused_second == SIZE_MAX && refused_third == SIZE_MAX);
-  return unit_test_report("loss_log_loss_bits_sum() without an array or a place for the loss", is_refused && is_cleared && has_no_index, "is refused");
+  return unit_test_report("loss_log_loss_bits_sum() without an array or a place for the loss", "is refused", is_refused && is_cleared && has_no_index);
 }
 
 /**
  * Leave out each array and the place for the loss, for float.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_missing_float(void) {
+static size_t check_missing_float(void) {
   const float probabilities[] = {1, 1};
   const bool happened[] = {true, true};
   float first = 7;
@@ -351,16 +347,16 @@ static int check_missing_float(void) {
   is_refused = is_refused && loss_log_loss_bits_sumf(probabilities, happened, 2, NULL, &refused_third) == LOSS_BAD_ARGUMENT;
   bool is_cleared = isnan(first) && isnan(second);
   bool has_no_index = (refused_first == SIZE_MAX && refused_second == SIZE_MAX && refused_third == SIZE_MAX);
-  return unit_test_report("loss_log_loss_bits_sumf() without an array or a place for the loss", is_refused && is_cleared && has_no_index, "is refused");
+  return unit_test_report("loss_log_loss_bits_sumf() without an array or a place for the loss", "is refused", is_refused && is_cleared && has_no_index);
 }
 
 /**
  * Leave out each array and the place for the loss, for long double.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_missing_long_double(void) {
+static size_t check_missing_long_double(void) {
   const long double probabilities[] = {1, 1};
   const bool happened[] = {true, true};
   long double first = 7;
@@ -373,7 +369,7 @@ static int check_missing_long_double(void) {
   is_refused = is_refused && loss_log_loss_bits_suml(probabilities, happened, 2, NULL, &refused_third) == LOSS_BAD_ARGUMENT;
   bool is_cleared = isnan(first) && isnan(second);
   bool has_no_index = (refused_first == SIZE_MAX && refused_second == SIZE_MAX && refused_third == SIZE_MAX);
-  return unit_test_report("loss_log_loss_bits_suml() without an array or a place for the loss", is_refused && is_cleared && has_no_index, "is refused");
+  return unit_test_report("loss_log_loss_bits_suml() without an array or a place for the loss", "is refused", is_refused && is_cleared && has_no_index);
 }
 
 /**
@@ -386,10 +382,10 @@ static int check_missing_long_double(void) {
  * Check a million equal predictions for float. A sum that is kept in a float loses many digits
  * there.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_many_predictions(void) {
+static size_t check_many_predictions(void) {
   static float probabilities[MANY_PREDICTIONS];
   static bool happened[MANY_PREDICTIONS];
   for (size_t i = 0; i < MANY_PREDICTIONS; i++) {
@@ -398,13 +394,13 @@ static int check_many_predictions(void) {
   float one = loss_log_loss_bitsf(false, 0.1F);
   float loss = 0.0F;
   enum loss_status status = loss_log_loss_bits_sumf(probabilities, happened, MANY_PREDICTIONS, &loss, NULL);
-  int failure_count = unit_test_report("loss_log_loss_bits_sumf() of a million predictions", status == LOSS_OK, "works");
-  return failure_count + unit_test_valuef("the log loss of a million predictions", loss, one * MANY_PREDICTIONS, 0.0F);
+  size_t failure_count = unit_test_report("loss_log_loss_bits_sumf() of a million predictions", "works", status == LOSS_OK);
+  return failure_count + unit_test_valuef("the log loss of a million predictions", loss, one * MANY_PREDICTIONS);
 }
 
 /** {@inheritdoc} */
-int run_log_loss_unit_tests(void) {
-  int failure_count = check_many_predictions();
+size_t run_log_loss_unit_tests(void) {
+  size_t failure_count = check_many_predictions();
   failure_count += check_missing_double();
   failure_count += check_missing_float();
   failure_count += check_missing_long_double();
@@ -418,5 +414,5 @@ int run_log_loss_unit_tests(void) {
     failure_count += check_float_sum(&sum_cases[i]);
     failure_count += check_long_double_sum(&sum_cases[i]);
   }
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

@@ -32,13 +32,13 @@
  * The groups of tests, in the order in which they run.
  */
 static const struct unit_test_group groups[] = {
-  {"the quadratic loss", run_quadratic_unit_tests},
-  {"the squared errors of several predictions", run_squared_error_unit_tests},
-  {"the binary cross-entropy", run_binary_cross_entropy_unit_tests},
-  {"the softmax cross-entropy against one class", run_softmax_cross_entropy_unit_tests},
-  {"the softmax cross-entropy against a probability for each class", run_softmax_cross_entropy_distribution_unit_tests},
-  {"the log loss", run_log_loss_unit_tests},
-  {"the sentences for the statuses", run_status_unit_tests},
+  {"the quadratic loss", run_quadratic_unit_tests, NULL},
+  {"the squared errors of several predictions", run_squared_error_unit_tests, NULL},
+  {"the binary cross-entropy", run_binary_cross_entropy_unit_tests, NULL},
+  {"the softmax cross-entropy against one class", run_softmax_cross_entropy_unit_tests, NULL},
+  {"the softmax cross-entropy against a probability for each class", run_softmax_cross_entropy_distribution_unit_tests, NULL},
+  {"the log loss", run_log_loss_unit_tests, NULL},
+  {"the sentences for the statuses", run_status_unit_tests, NULL},
 };
 
 /**
@@ -48,5 +48,5 @@ static const struct unit_test_group groups[] = {
  *   EXIT_SUCCESS when all of them pass; otherwise EXIT_FAILURE.
  */
 int main(void) {
-  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), NULL, NULL);
+  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]));
 }

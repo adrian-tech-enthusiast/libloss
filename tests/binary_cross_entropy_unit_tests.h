@@ -21,12 +21,14 @@
 #ifndef BINARY_CROSS_ENTROPY_UNIT_TESTS_H
 #define BINARY_CROSS_ENTROPY_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Test the binary cross-entropy and its derivative.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_binary_cross_entropy_unit_tests(void);
+size_t run_binary_cross_entropy_unit_tests(void);
 
 #endif // BINARY_CROSS_ENTROPY_UNIT_TESTS_H

@@ -22,8 +22,9 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdlib.h>
 #include <test.h>
+#include <test_float.h>
+#include <test_long_double.h>
 #include "../include/loss.h"
 #include "../include/loss_float.h"
 #include "../include/loss_long_double.h"
@@ -266,11 +267,11 @@ static void call_long_double_mean(const struct array_call *call, struct array_an
  * @param size_t count
  *   How many calls the table has.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_loss(const struct array_loss *loss, const struct array_case *cases, size_t count) {
-  int failure_count = check_array_slopes(loss, &cases[0].call);
+static size_t check_loss(const struct array_loss *loss, const struct array_case *cases, size_t count) {
+  size_t failure_count = check_array_slopes(loss, &cases[0].call);
   for (size_t i = 0; i < count; i++) {
     failure_count += check_array_case(loss, &cases[i]);
   }
@@ -292,10 +293,10 @@ static int check_loss(const struct array_loss *loss, const struct array_case *ca
 /**
  * Leave out the place for the loss: each function refuses the call, and writes no gradient.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_missing_place(void) {
+static size_t check_missing_place(void) {
   double numbers[] = {1, 2, 4, 8};
   float numbersf[] = {1, 2, 4, 8};
   long double numbersl[] = {1, 2, 4, 8};
@@ -308,7 +309,7 @@ static int check_missing_place(void) {
   bool is_refusedl = loss_half_squared_error_suml(numbersl, &numbersl[2], 2, NULL) == LOSS_BAD_ARGUMENT && loss_mean_squared_errorl(numbersl, &numbersl[2], 2, NULL) == LOSS_BAD_ARGUMENT;
   is_refusedl = is_refusedl && loss_half_squared_error_sum_with_gradientl(numbersl, &numbersl[2], numbersl, 2, NULL) == LOSS_BAD_ARGUMENT && unit_test_is_same_numberl(numbersl[0], 1);
   is_refusedl = is_refusedl && loss_mean_squared_error_with_gradientl(numbersl, &numbersl[2], numbersl, 2, NULL) == LOSS_BAD_ARGUMENT && unit_test_is_same_numberl(numbersl[0], 1);
-  return unit_test_report("a squared error without a place for the loss", is_refused && is_refusedf && is_refusedl, "is refused by all four functions, in each precision");
+  return unit_test_report("a squared error without a place for the loss", "is refused by all four functions, in each precision", is_refused && is_refusedf && is_refusedl);
 }
 
 /**
@@ -320,10 +321,10 @@ static int check_missing_place(void) {
 /**
  * Check a million equal errors for float. A sum that is kept in a float loses many digits there.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_many_predictions(void) {
+static size_t check_many_predictions(void) {
   static float predictions[MANY_PREDICTIONS];
   static float targets[MANY_PREDICTIONS];
   for (size_t i = 0; i < MANY_PREDICTIONS; i++) {
@@ -333,14 +334,14 @@ static int check_many_predictions(void) {
   float half = 0.0F;
   float mean = 0.0F;
   bool has_worked = loss_half_squared_error_sumf(predictions, targets, MANY_PREDICTIONS, &half) == LOSS_OK && loss_mean_squared_error_with_gradientf(predictions, targets, predictions, MANY_PREDICTIONS, &mean) == LOSS_OK;
-  int failure_count = unit_test_report("the squared errors of a million predictions", has_worked, "work");
-  failure_count += unit_test_valuef("loss_half_squared_error_sumf() of a million predictions", half, one * MANY_PREDICTIONS, 0.0F);
-  failure_count += unit_test_valuef("loss_mean_squared_error_with_gradientf() of a million predictions", mean, 2 * one, 0.0F);
-  return failure_count + unit_test_valuef("its gradient at the last of them", predictions[MANY_PREDICTIONS - 1], 2 * 0.1F / MANY_PREDICTIONS, 0.0F);
+  size_t failure_count = unit_test_report("the squared errors of a million predictions", "work", has_worked);
+  failure_count += unit_test_valuef("loss_half_squared_error_sumf() of a million predictions", half, one * MANY_PREDICTIONS);
+  failure_count += unit_test_valuef("loss_mean_squared_error_with_gradientf() of a million predictions", mean, 2 * one);
+  return failure_count + unit_test_valuef("its gradient at the last of them", predictions[MANY_PREDICTIONS - 1], 2 * 0.1F / MANY_PREDICTIONS);
 }
 
 /** {@inheritdoc} */
-int run_squared_error_unit_tests(void) {
+size_t run_squared_error_unit_tests(void) {
   double long_epsilon = unit_test_long_double_epsilon();
 
   // Where a long double keeps no more digits than a double, it has no larger numbers either.
@@ -355,11 +356,11 @@ int run_squared_error_unit_tests(void) {
     {"loss_mean_squared_errorf()", "loss_mean_squared_error_with_gradientf()", call_float_mean, (double)FLT_EPSILON, 0.05, 1e-4, (long double)FLT_MAX},
     {"loss_mean_squared_errorl()", "loss_mean_squared_error_with_gradientl()", call_long_double_mean, long_epsilon, 2e-3, 1e-11, long_largest},
   };
-  int failure_count = check_many_predictions();
+  size_t failure_count = check_many_predictions();
   failure_count += check_missing_place();
   for (size_t i = 0; i < sizeof(halves) / sizeof(halves[0]); i++) {
     failure_count += check_loss(&halves[i], half_cases, sizeof(half_cases) / sizeof(half_cases[0]));
     failure_count += check_loss(&means[i], mean_cases, sizeof(mean_cases) / sizeof(mean_cases[0]));
   }
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

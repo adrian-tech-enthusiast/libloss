@@ -264,10 +264,10 @@ struct array_loss {
  * @param const struct array_case *test
  *   The case.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-int check_array_case(const struct array_loss *loss, const struct array_case *test);
+size_t check_array_case(const struct array_loss *loss, const struct array_case *test);
 
 /**
  * Compare the gradient with the slopes of the loss, which are measured around each prediction. A
@@ -278,10 +278,10 @@ int check_array_case(const struct array_loss *loss, const struct array_case *tes
  * @param const struct array_call *call
  *   The call.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-int check_array_slopes(const struct array_loss *loss, const struct array_call *call);
+size_t check_array_slopes(const struct array_loss *loss, const struct array_call *call);
 
 /**
  * Check a softmax loss with the largest logit that the precision has, beside the smallest one. With
@@ -291,9 +291,9 @@ int check_array_slopes(const struct array_loss *loss, const struct array_call *c
  * @param const struct array_loss *loss
  *   The loss.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-int check_largest_logits(const struct array_loss *loss);
+size_t check_largest_logits(const struct array_loss *loss);
 
 #endif // ARRAY_CASE_H

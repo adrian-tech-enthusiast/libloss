@@ -25,8 +25,9 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdlib.h>
 #include <test.h>
+#include <test_float.h>
+#include <test_long_double.h>
 #include "../include/loss.h"
 #include "../include/loss_float.h"
 #include "../include/loss_long_double.h"
@@ -182,10 +183,11 @@ static void call_long_double_loss(const struct array_call *call, struct array_an
 /**
  * Check a million classes for float. A sum that is kept in a float loses many digits there.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_many_classes(void) {
+static size_t check_many_classes(void) {
+  struct unit_test_tolerance tolerance = unit_test_within_part(4 * (double)FLT_EPSILON);
   static float logits[MANY_CLASSES];
   static float gradient[MANY_CLASSES];
   static float targets[MANY_CLASSES];
@@ -197,18 +199,18 @@ static int check_many_classes(void) {
   enum loss_status status = loss_softmax_cross_entropy_distribution_with_gradientf(logits, targets, gradient, MANY_CLASSES, &loss);
 
   // Each expected value was calculated with 1,300 digits. Four times the epsilon passes.
-  int failure_count = unit_test_valuef("loss_softmax_cross_entropy_distributionf() of a million classes", loss, 1454656.76F, 1454656.76F * 4 * FLT_EPSILON);
-  failure_count += unit_test_report("loss_softmax_cross_entropy_distribution_with_gradientf() of a million classes", status == LOSS_OK, "works");
-  return failure_count + unit_test_valuef("loss_softmax_cross_entropy_distribution_with_gradientf() of a million classes, at the first one", gradient[0], -0.0179009793F, 0.0179009793F * 4 * FLT_EPSILON);
+  size_t failure_count = unit_test_close_valuef("loss_softmax_cross_entropy_distributionf() of a million classes", tolerance, loss, 1454656.76F);
+  failure_count += unit_test_report("loss_softmax_cross_entropy_distribution_with_gradientf() of a million classes", "works", status == LOSS_OK);
+  return failure_count + unit_test_close_valuef("loss_softmax_cross_entropy_distribution_with_gradientf() of a million classes, at the first one", tolerance, gradient[0], -0.0179009793F);
 }
 
 /**
  * Leave out the place for the loss: each function refuses the call, and writes no gradient.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_missing_place(void) {
+static size_t check_missing_place(void) {
   const double logits[] = {1, 2};
   const double targets[] = {0.5, 0.5};
   double gradient[] = {7, 7};
@@ -222,17 +224,17 @@ static int check_missing_place(void) {
   enum loss_status statusf = loss_softmax_cross_entropy_distributionf(logitsf, targetsf, 2, NULL);
   enum loss_status statusl = loss_softmax_cross_entropy_distributionl(logitsl, targetsl, 2, NULL);
   bool is_refused = (status == LOSS_BAD_ARGUMENT && statusf == LOSS_BAD_ARGUMENT && statusl == LOSS_BAD_ARGUMENT);
-  int failure_count = unit_test_report("loss_softmax_cross_entropy_distribution() without a place for the loss", is_refused, "is refused in each precision");
+  size_t failure_count = unit_test_report("loss_softmax_cross_entropy_distribution() without a place for the loss", "is refused in each precision", is_refused);
   status = loss_softmax_cross_entropy_distribution_with_gradient(logits, targets, gradient, 2, NULL);
   statusf = loss_softmax_cross_entropy_distribution_with_gradientf(logitsf, targetsf, gradientf, 2, NULL);
   statusl = loss_softmax_cross_entropy_distribution_with_gradientl(logitsl, targetsl, gradientl, 2, NULL);
   is_refused = (status == LOSS_BAD_ARGUMENT && statusf == LOSS_BAD_ARGUMENT && statusl == LOSS_BAD_ARGUMENT);
   bool is_untouched = unit_test_is_same_number(gradient[0], 7) && unit_test_is_same_numberf(gradientf[0], 7) && unit_test_is_same_numberl(gradientl[0], 7);
-  return failure_count + unit_test_report("loss_softmax_cross_entropy_distribution_with_gradient() without a place for the loss", is_refused && is_untouched, "is refused in each precision");
+  return failure_count + unit_test_report("loss_softmax_cross_entropy_distribution_with_gradient() without a place for the loss", "is refused in each precision", is_refused && is_untouched);
 }
 
 /** {@inheritdoc} */
-int run_softmax_cross_entropy_distribution_unit_tests(void) {
+size_t run_softmax_cross_entropy_distribution_unit_tests(void) {
   double long_epsilon = unit_test_long_double_epsilon();
 
   // Where a long double keeps no more digits than a double, it has no larger numbers either.
@@ -242,7 +244,7 @@ int run_softmax_cross_entropy_distribution_unit_tests(void) {
     {"loss_softmax_cross_entropy_distributionf()", "loss_softmax_cross_entropy_distribution_with_gradientf()", call_float_loss, (double)FLT_EPSILON, 0.05, 1e-4, (long double)FLT_MAX},
     {"loss_softmax_cross_entropy_distributionl()", "loss_softmax_cross_entropy_distribution_with_gradientl()", call_long_double_loss, long_epsilon, 2e-3, 1e-11, long_largest},
   };
-  int failure_count = check_many_classes();
+  size_t failure_count = check_many_classes();
   failure_count += check_missing_place();
   for (size_t i = 0; i < sizeof(losses) / sizeof(losses[0]); i++) {
     for (size_t k = 0; k < sizeof(cases) / sizeof(cases[0]); k++) {
@@ -251,5 +253,5 @@ int run_softmax_cross_entropy_distribution_unit_tests(void) {
     failure_count += check_array_slopes(&losses[i], &cases[0].call);
     failure_count += check_largest_logits(&losses[i]);
   }
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

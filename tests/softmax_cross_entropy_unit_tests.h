@@ -21,12 +21,14 @@
 #ifndef SOFTMAX_CROSS_ENTROPY_UNIT_TESTS_H
 #define SOFTMAX_CROSS_ENTROPY_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Test the softmax cross-entropy against one class and its derivative, in the three precisions.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_softmax_cross_entropy_unit_tests(void);
+size_t run_softmax_cross_entropy_unit_tests(void);
 
 #endif // SOFTMAX_CROSS_ENTROPY_UNIT_TESTS_H

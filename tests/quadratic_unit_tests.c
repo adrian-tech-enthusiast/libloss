@@ -23,7 +23,6 @@
 
 #include <math.h>
 #include <stddef.h>
-#include <stdlib.h>
 #include "../include/loss.h"
 #include "../include/loss_float.h"
 #include "../include/loss_long_double.h"
@@ -53,12 +52,12 @@ static const struct number_case cases[] = {
 };
 
 /** {@inheritdoc} */
-int run_quadratic_unit_tests(void) {
-  int failure_count = 0;
+size_t run_quadratic_unit_tests(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
     failure_count += check_number_case(&quadratic, &cases[i]);
   }
   failure_count += check_number_slope(&quadratic, 1.5, -0.5);
   failure_count += check_number_slope(&quadratic, -2.0, 0.25);
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

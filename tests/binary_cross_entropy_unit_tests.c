@@ -23,8 +23,9 @@
 
 #include <math.h>
 #include <stddef.h>
-#include <stdlib.h>
 #include <test.h>
+#include <test_float.h>
+#include <test_long_double.h>
 #include "../include/loss.h"
 #include "../include/loss_float.h"
 #include "../include/loss_long_double.h"
@@ -88,10 +89,12 @@ static const struct number_case cases[] = {
  * Check the loss and its derivative where a number has only a few digits left. The table can't
  * show it: a part of such a result is less than the distance to the next number.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_small_results(void) {
+static size_t check_small_results(void) {
+  struct unit_test_tolerance tolerance_1 = unit_test_within(0x1p-1073);
+  struct unit_test_tolerance tolerance_2 = unit_test_within(0x1p-148F);
   double derivative = 0.0;
   double loss = loss_binary_cross_entropy_with_derivative(740.0, 1.0, &derivative);
   float derivativef = 0.0F;
@@ -103,22 +106,22 @@ static int check_small_results(void) {
   long double expected = 0.0L - expl(-11390.0L);
 
   // The distance between two numbers there is 0x1p-1074, and 0x1p-149 for a float.
-  int failure_count = unit_test_value("loss_binary_cross_entropy(740, 1)", loss, 4.188739880048049e-322, 0x1p-1073);
-  failure_count += unit_test_value("the derivative of loss_binary_cross_entropy(740, 1)", derivative, -4.188739880048049e-322, 0x1p-1073);
-  failure_count += unit_test_valuef("loss_binary_cross_entropyf(-90, 0)", lossf, 8.194012623990515e-40F, 0x1p-148F);
-  failure_count += unit_test_valuef("the derivative of loss_binary_cross_entropyf(-90, 0)", derivativef, 8.194012623990515e-40F, 0x1p-148F);
-  failure_count += unit_test_valuel("loss_binary_cross_entropyl(11390, 1)", lossl, 0.0L - expected, 0.0L);
-  return failure_count + unit_test_valuel("the derivative of loss_binary_cross_entropyl(11390, 1)", derivativel, expected, 0.0L);
+  size_t failure_count = unit_test_close_value("loss_binary_cross_entropy(740, 1)", tolerance_1, loss, 4.188739880048049e-322);
+  failure_count += unit_test_close_value("the derivative of loss_binary_cross_entropy(740, 1)", tolerance_1, derivative, -4.188739880048049e-322);
+  failure_count += unit_test_close_valuef("loss_binary_cross_entropyf(-90, 0)", tolerance_2, lossf, 8.194012623990515e-40F);
+  failure_count += unit_test_close_valuef("the derivative of loss_binary_cross_entropyf(-90, 0)", tolerance_2, derivativef, 8.194012623990515e-40F);
+  failure_count += unit_test_valuel("loss_binary_cross_entropyl(11390, 1)", lossl, 0.0L - expected);
+  return failure_count + unit_test_valuel("the derivative of loss_binary_cross_entropyl(11390, 1)", derivativel, expected);
 }
 
 /** {@inheritdoc} */
-int run_binary_cross_entropy_unit_tests(void) {
-  int failure_count = check_small_results();
+size_t run_binary_cross_entropy_unit_tests(void) {
+  size_t failure_count = check_small_results();
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
     failure_count += check_number_case(&binary_cross_entropy, &cases[i]);
   }
   failure_count += check_number_slope(&binary_cross_entropy, 0.5, 1.0);
   failure_count += check_number_slope(&binary_cross_entropy, -0.5, 0.0);
   failure_count += check_number_slope(&binary_cross_entropy, 2.0, 0.5);
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

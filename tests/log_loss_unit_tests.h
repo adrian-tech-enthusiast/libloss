@@ -21,12 +21,14 @@
 #ifndef LOG_LOSS_UNIT_TESTS_H
 #define LOG_LOSS_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Compare the log loss of one prediction and the sum of several ones with known values.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_log_loss_unit_tests(void);
+size_t run_log_loss_unit_tests(void);
 
 #endif // LOG_LOSS_UNIT_TESTS_H
