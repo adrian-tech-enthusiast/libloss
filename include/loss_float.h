@@ -76,21 +76,6 @@ static inline float loss_quadratic_with_derivativef(float prediction, float targ
 }
 
 /**
- * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
- * an infinity of a long double for a finite number under Valgrind, which has no long double of its
- * own.
- *
- * @param float x
- *   The number.
- *
- * @return bool
- *   true when it is; otherwise false, also for NaN.
- */
-static inline bool loss_internal_is_finitef(float x) {
-  return x - x == 0;
-}
-
-/**
  * Tell whether a loss of two arrays can be calculated: the arrays are there, and the gradient
  * shares nothing with the targets, and all or nothing with the predictions.
  *
@@ -145,7 +130,7 @@ static inline enum loss_status loss_half_squared_error_sumf(const float *predict
   }
   double sum = 0;
   for (size_t i = 0; i < count; i++) {
-    if (!loss_internal_is_finitef(predictions[i] - targets[i])) {
+    if (!num_is_finitef(predictions[i] - targets[i])) {
       return LOSS_NOT_FINITE;
     }
     sum += (double)loss_quadraticf(predictions[i], targets[i]);
@@ -399,7 +384,7 @@ static inline enum loss_status loss_softmax_cross_entropyf(size_t target_class, 
     return LOSS_BAD_ARGUMENT;
   }
   float largest = num_largestf(logits, count);
-  if (!loss_internal_is_finitef(largest)) {
+  if (!num_is_finitef(largest)) {
     return LOSS_NOT_FINITE;
   }
   double sum = loss_internal_exponential_sum_without_largestf(largest, logits, count);
@@ -546,7 +531,7 @@ static inline enum loss_status loss_softmax_cross_entropy_distributionf(const fl
     return LOSS_NO_PROBABILITY;
   }
   float largest = num_largestf(logits, count);
-  if (!loss_internal_is_finitef(largest)) {
+  if (!num_is_finitef(largest)) {
     return LOSS_NOT_FINITE;
   }
   *loss_out = (float)loss_internal_sum_class_lossesf(largest, logits, targets, count);
@@ -751,7 +736,7 @@ static inline size_t loss_internal_add_bitsf(const float *probabilities, const b
   double sum = 0;
   for (size_t i = 0; i < count; i++) {
     float loss = loss_log_loss_bitsf(happened[i], probabilities[i]);
-    if (!loss_internal_is_finitef(loss)) {
+    if (!num_is_finitef(loss)) {
       *sum_out = loss;
       return i;
     }
