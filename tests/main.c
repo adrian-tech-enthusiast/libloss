@@ -24,6 +24,7 @@
 #include "quadratic_unit_tests.h"
 #include "softmax_cross_entropy_distribution_unit_tests.h"
 #include "softmax_cross_entropy_unit_tests.h"
+#include "squared_error_unit_tests.h"
 #include "status_unit_tests.h"
 
 /**
@@ -31,6 +32,7 @@
  */
 static const struct unit_test_group groups[] = {
   {"the quadratic loss", run_quadratic_unit_tests},
+  {"the squared errors of several predictions", run_squared_error_unit_tests},
   {"the binary cross-entropy", run_binary_cross_entropy_unit_tests},
   {"the softmax cross-entropy against one class", run_softmax_cross_entropy_unit_tests},
   {"the softmax cross-entropy against a probability for each class", run_softmax_cross_entropy_distribution_unit_tests},

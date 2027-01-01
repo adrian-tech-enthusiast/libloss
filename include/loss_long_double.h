@@ -67,6 +67,197 @@ static inline long double loss_quadratic_with_derivativel(long double prediction
 }
 
 /**
+ * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
+ * an infinity of a long double for a finite number under Valgrind, which has no long double of its
+ * own.
+ *
+ * @param long double x
+ *   The number.
+ *
+ * @return bool
+ *   true when it is; otherwise false, also for NaN.
+ */
+static inline bool loss_internal_is_finitel(long double x) {
+  return x - x == 0;
+}
+
+/**
+ * Tell whether a loss of two arrays can be calculated: the arrays are there, and the gradient
+ * shares nothing with the targets, and all or nothing with the predictions.
+ *
+ * @param const long double *predictions
+ *   The predictions.
+ * @param const long double *targets
+ *   The right answers.
+ * @param const long double *gradient_out
+ *   The place for the gradient.
+ * @param size_t count
+ *   How many of each there are.
+ *
+ * @return bool
+ *   true when it can; otherwise false.
+ */
+static inline bool loss_internal_can_comparel(const long double *predictions, const long double *targets, const long double *gradient_out, size_t count) {
+  if (predictions == NULL || targets == NULL || gradient_out == NULL) {
+    return false;
+  }
+  if (gradient_out == targets || num_are_shiftedl(targets, gradient_out, count)) {
+    return false;
+  }
+  return !num_are_shiftedl(predictions, gradient_out, count);
+}
+
+/**
+ * Calculate half the sum of the squared errors of some predictions: the sum of loss_quadraticl()
+ * over all of them.
+ *
+ * @param const long double *predictions
+ *   The predictions.
+ * @param const long double *targets
+ *   The right answers.
+ * @param size_t count
+ *   How many predictions there are, at least 1.
+ * @param long double *loss_out
+ *   Receives the loss, which is infinite when it doesn't fit into the type.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no prediction. The loss is NaN then.
+ *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
+ *   is too large for the type. The loss is NaN then.
+ */
+static inline enum loss_status loss_half_squared_error_suml(const long double *predictions, const long double *targets, size_t count, long double *loss_out) {
+  if (loss_out == NULL) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  *loss_out = (long double)NAN;
+  if (predictions == NULL || targets == NULL || count == 0) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  long double sum = 0;
+  for (size_t i = 0; i < count; i++) {
+    if (!loss_internal_is_finitel(predictions[i] - targets[i])) {
+      return LOSS_NOT_FINITE;
+    }
+    sum += loss_quadraticl(predictions[i], targets[i]);
+  }
+  *loss_out = sum;
+  return LOSS_OK;
+}
+
+/**
+ * Calculate half the sum of the squared errors of some predictions, and its gradient.
+ *
+ * @param const long double *predictions
+ *   The predictions.
+ * @param const long double *targets
+ *   The right answers.
+ * @param long double *gradient_out
+ *   Receives the derivative with respect to each prediction. It may be the array of the
+ *   predictions.
+ * @param size_t count
+ *   How many predictions there are, at least 1.
+ * @param long double *loss_out
+ *   Receives the loss, which is infinite when it doesn't fit into the type.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no prediction, or the gradient shares
+ *   something with the targets, or only a part of the predictions. The loss is NaN then, and the
+ *   gradient stays as it is.
+ *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
+ *   is too large for the type. The loss and the gradient are NaN then.
+ */
+static inline enum loss_status loss_half_squared_error_sum_with_gradientl(const long double *predictions, const long double *targets, long double *gradient_out, size_t count, long double *loss_out) {
+  if (loss_out == NULL) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  *loss_out = (long double)NAN;
+  if (!loss_internal_can_comparel(predictions, targets, gradient_out, count)) {
+    return LOSS_BAD_ARGUMENT;
+  }
+
+  // The loss is first, because the gradient may be written over the predictions.
+  enum loss_status status = loss_half_squared_error_suml(predictions, targets, count, loss_out);
+  if (status != LOSS_OK) {
+    num_filll((long double)NAN, gradient_out, count);
+    return status;
+  }
+  for (size_t i = 0; i < count; i++) {
+    gradient_out[i] = predictions[i] - targets[i];
+  }
+  return LOSS_OK;
+}
+
+/**
+ * Calculate the mean of the squared errors of some predictions.
+ *
+ * @param const long double *predictions
+ *   The predictions.
+ * @param const long double *targets
+ *   The right answers.
+ * @param size_t count
+ *   How many predictions there are, at least 1.
+ * @param long double *loss_out
+ *   Receives the loss, which is infinite when the sum of the squared errors doesn't fit into the
+ *   type.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no prediction. The loss is NaN then.
+ *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
+ *   is too large for the type. The loss is NaN then.
+ */
+static inline enum loss_status loss_mean_squared_errorl(const long double *predictions, const long double *targets, size_t count, long double *loss_out) {
+  enum loss_status status = loss_half_squared_error_suml(predictions, targets, count, loss_out);
+  if (status != LOSS_OK) {
+    return status;
+  }
+
+  // Twice the half of it. A doubled number has the same digits.
+  *loss_out = 2 * *loss_out / (long double)count;
+  return LOSS_OK;
+}
+
+/**
+ * Calculate the mean of the squared errors of some predictions, and its gradient.
+ *
+ * @param const long double *predictions
+ *   The predictions.
+ * @param const long double *targets
+ *   The right answers.
+ * @param long double *gradient_out
+ *   Receives the derivative with respect to each prediction, which is infinite when twice the error
+ *   doesn't fit into the type. It may be the array of the predictions.
+ * @param size_t count
+ *   How many predictions there are, at least 1.
+ * @param long double *loss_out
+ *   Receives the loss, which is infinite when the sum of the squared errors doesn't fit into the
+ *   type.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no prediction, or the gradient shares
+ *   something with the targets, or only a part of the predictions. The loss is NaN then, and the
+ *   gradient stays as it is.
+ *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
+ *   is too large for the type. The loss and the gradient are NaN then.
+ */
+static inline enum loss_status loss_mean_squared_error_with_gradientl(const long double *predictions, const long double *targets, long double *gradient_out, size_t count, long double *loss_out) {
+  enum loss_status status = loss_half_squared_error_sum_with_gradientl(predictions, targets, gradient_out, count, loss_out);
+  if (status != LOSS_OK) {
+    return status;
+  }
+
+  // Twice the half of it, and the same for each derivative. A doubled number has the same digits.
+  *loss_out = 2 * *loss_out / (long double)count;
+  for (size_t i = 0; i < count; i++) {
+    gradient_out[i] = 2 * gradient_out[i] / (long double)count;
+  }
+  return LOSS_OK;
+}
+
+/**
  * Give the probability that a target gives to the class that the logit speaks against; a step
  * of the binary cross-entropy.
  *
@@ -132,21 +323,6 @@ static inline long double loss_binary_cross_entropy_with_derivativel(long double
   long double missed_prediction = activation_sigmoidl(-absolute_logit);
   *derivative_out = (logit > 0) ? missed_probability - missed_prediction : missed_prediction - missed_probability;
   return loss_binary_cross_entropyl(logit, target);
-}
-
-/**
- * Tell whether a number is finite: only then is its difference to itself 0. isfinite() would take
- * an infinity of a long double for a finite number under Valgrind, which has no long double of its
- * own.
- *
- * @param long double x
- *   The number.
- *
- * @return bool
- *   true when it is; otherwise false, also for NaN.
- */
-static inline bool loss_internal_is_finitel(long double x) {
-  return x - x == 0;
 }
 
 /**
@@ -322,32 +498,6 @@ static inline long double loss_internal_sum_class_lossesl(long double largest, c
     loss += num_weighl(log_sum + distance, targets[i]);
   }
   return loss;
-}
-
-/**
- * Tell whether the loss of a row can be calculated: the arrays are there, and the gradient shares
- * nothing with the targets, and all or nothing with the logits.
- *
- * @param const long double *logits
- *   The logits.
- * @param const long double *targets
- *   The right answers.
- * @param const long double *gradient_out
- *   The place for the gradient.
- * @param size_t count
- *   How many of each there are.
- *
- * @return bool
- *   true when it can; otherwise false.
- */
-static inline bool loss_internal_can_comparel(const long double *logits, const long double *targets, const long double *gradient_out, size_t count) {
-  if (logits == NULL || targets == NULL || gradient_out == NULL) {
-    return false;
-  }
-  if (gradient_out == targets || num_are_shiftedl(targets, gradient_out, count)) {
-    return false;
-  }
-  return !num_are_shiftedl(logits, gradient_out, count);
 }
 
 /**

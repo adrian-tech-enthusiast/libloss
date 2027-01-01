@@ -31,7 +31,7 @@
 #include "../include/loss.h"
 #include "../include/loss_float.h"
 #include "../include/loss_long_double.h"
-#include "softmax_case.h"
+#include "array_case.h"
 #include "softmax_cross_entropy_unit_tests.h"
 
 /**
@@ -43,7 +43,7 @@
  * The calls, with what is right for them. In most of them, the room has the logits first, then
  * three numbers that nothing reads, and then the gradient.
  */
-static const struct softmax_case cases[] = {
+static const struct array_case cases[] = {
   {{"the target as the largest class, in the last place", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 2}, 0.4076059644443803044829199045450704514729L, LOSS_OK, LOSS_OK, {0.09003057317038045799802210148449179786793L, 0.2447284710547976524729596183407627971993L, -0.3347590442251781104709817198252545950672L}, 8},
   {{"the target as the smallest class", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 0}, 2.407605964444380304482919904545070451473L, LOSS_OK, LOSS_OK, {-0.9099694268296195420019778985155082021321L, 0.2447284710547976524729596183407627971993L, 0.6652409557748218895290182801747454049328L}, 8},
   {{"the target between the two others", {1.0L, 2.0L, 3.0L, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED, UNTOUCHED}, 0, MISSING, 6, 3, 1}, 1.407605964444380304482919904545070451473L, LOSS_OK, LOSS_OK, {0.09003057317038045799802210148449179786793L, -0.7552715289452023475270403816592372028007L, 0.6652409557748218895290182801747454049328L}, 8},
@@ -87,17 +87,17 @@ static const struct softmax_case cases[] = {
 /**
  * Call the loss for double alone, and the function that gives its gradient.
  *
- * @param const struct softmax_call *call
+ * @param const struct array_call *call
  *   The call.
- * @param struct softmax_answer *answer
+ * @param struct array_answer *answer
  *   What they gave.
  */
-static void call_double_loss(const struct softmax_call *call, struct softmax_answer *answer) {
-  double room[SOFTMAX_ROOM_SIZE];
-  for (size_t i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+static void call_double_loss(const struct array_call *call, struct array_answer *answer) {
+  double room[ARRAY_ROOM_SIZE];
+  for (size_t i = 0; i < ARRAY_ROOM_SIZE; i++) {
     room[i] = (double)call->room[i];
   }
-  const double *logits = (call->logit_place == MISSING) ? NULL : &room[call->logit_place];
+  const double *logits = (call->prediction_place == MISSING) ? NULL : &room[call->prediction_place];
   double *gradient = (call->gradient_place == MISSING) ? NULL : &room[call->gradient_place];
   double loss = 7;
   answer->status = loss_softmax_cross_entropy(call->target_class, logits, call->count, &loss);
@@ -105,7 +105,7 @@ static void call_double_loss(const struct softmax_call *call, struct softmax_ans
   loss = 7;
   answer->gradient_status = loss_softmax_cross_entropy_with_gradient(call->target_class, logits, gradient, call->count, &loss);
   answer->loss_beside_gradient = (long double)loss;
-  for (size_t i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+  for (size_t i = 0; i < ARRAY_ROOM_SIZE; i++) {
     answer->room[i] = (long double)room[i];
   }
 }
@@ -113,17 +113,17 @@ static void call_double_loss(const struct softmax_call *call, struct softmax_ans
 /**
  * Call the loss for float alone, and the function that gives its gradient.
  *
- * @param const struct softmax_call *call
+ * @param const struct array_call *call
  *   The call.
- * @param struct softmax_answer *answer
+ * @param struct array_answer *answer
  *   What they gave.
  */
-static void call_float_loss(const struct softmax_call *call, struct softmax_answer *answer) {
-  float room[SOFTMAX_ROOM_SIZE];
-  for (size_t i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+static void call_float_loss(const struct array_call *call, struct array_answer *answer) {
+  float room[ARRAY_ROOM_SIZE];
+  for (size_t i = 0; i < ARRAY_ROOM_SIZE; i++) {
     room[i] = (float)call->room[i];
   }
-  const float *logits = (call->logit_place == MISSING) ? NULL : &room[call->logit_place];
+  const float *logits = (call->prediction_place == MISSING) ? NULL : &room[call->prediction_place];
   float *gradient = (call->gradient_place == MISSING) ? NULL : &room[call->gradient_place];
   float loss = 7;
   answer->status = loss_softmax_cross_entropyf(call->target_class, logits, call->count, &loss);
@@ -131,7 +131,7 @@ static void call_float_loss(const struct softmax_call *call, struct softmax_answ
   loss = 7;
   answer->gradient_status = loss_softmax_cross_entropy_with_gradientf(call->target_class, logits, gradient, call->count, &loss);
   answer->loss_beside_gradient = (long double)loss;
-  for (size_t i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+  for (size_t i = 0; i < ARRAY_ROOM_SIZE; i++) {
     answer->room[i] = (long double)room[i];
   }
 }
@@ -139,17 +139,17 @@ static void call_float_loss(const struct softmax_call *call, struct softmax_answ
 /**
  * Call the loss for long double alone, and the function that gives its gradient.
  *
- * @param const struct softmax_call *call
+ * @param const struct array_call *call
  *   The call.
- * @param struct softmax_answer *answer
+ * @param struct array_answer *answer
  *   What they gave.
  */
-static void call_long_double_loss(const struct softmax_call *call, struct softmax_answer *answer) {
-  long double room[SOFTMAX_ROOM_SIZE];
-  for (size_t i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+static void call_long_double_loss(const struct array_call *call, struct array_answer *answer) {
+  long double room[ARRAY_ROOM_SIZE];
+  for (size_t i = 0; i < ARRAY_ROOM_SIZE; i++) {
     room[i] = call->room[i];
   }
-  const long double *logits = (call->logit_place == MISSING) ? NULL : &room[call->logit_place];
+  const long double *logits = (call->prediction_place == MISSING) ? NULL : &room[call->prediction_place];
   long double *gradient = (call->gradient_place == MISSING) ? NULL : &room[call->gradient_place];
   long double loss = 7;
   answer->status = loss_softmax_cross_entropyl(call->target_class, logits, call->count, &loss);
@@ -157,7 +157,7 @@ static void call_long_double_loss(const struct softmax_call *call, struct softma
   loss = 7;
   answer->gradient_status = loss_softmax_cross_entropy_with_gradientl(call->target_class, logits, gradient, call->count, &loss);
   answer->loss_beside_gradient = loss;
-  for (size_t i = 0; i < SOFTMAX_ROOM_SIZE; i++) {
+  for (size_t i = 0; i < ARRAY_ROOM_SIZE; i++) {
     answer->room[i] = room[i];
   }
 }
@@ -264,7 +264,7 @@ int run_softmax_cross_entropy_unit_tests(void) {
 
   // Where a long double keeps no more digits than a double, it has no larger numbers either.
   long double long_largest = (long_epsilon == DBL_EPSILON) ? (long double)DBL_MAX : LDBL_MAX;
-  const struct softmax_loss losses[] = {
+  const struct array_loss losses[] = {
     {"loss_softmax_cross_entropy()", "loss_softmax_cross_entropy_with_gradient()", call_double_loss, DBL_EPSILON, 1e-4, 1e-9, DBL_MAX},
     {"loss_softmax_cross_entropyf()", "loss_softmax_cross_entropy_with_gradientf()", call_float_loss, (double)FLT_EPSILON, 1e-2, 1e-4, (long double)FLT_MAX},
     {"loss_softmax_cross_entropyl()", "loss_softmax_cross_entropy_with_gradientl()", call_long_double_loss, long_epsilon, 1e-4, 1e-9, long_largest},
@@ -275,9 +275,9 @@ int run_softmax_cross_entropy_unit_tests(void) {
   failure_count += check_single_class();
   for (size_t i = 0; i < sizeof(losses) / sizeof(losses[0]); i++) {
     for (size_t k = 0; k < sizeof(cases) / sizeof(cases[0]); k++) {
-      failure_count += check_softmax_case(&losses[i], &cases[k]);
+      failure_count += check_array_case(&losses[i], &cases[k]);
     }
-    failure_count += check_softmax_slopes(&losses[i], &cases[0].call);
+    failure_count += check_array_slopes(&losses[i], &cases[0].call);
     failure_count += check_largest_logits(&losses[i]);
   }
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;

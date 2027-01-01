@@ -56,8 +56,8 @@ struct status_case {
  */
 static const struct status_case status_cases[] = {
   {"the sentence for LOSS_OK", LOSS_OK, "It worked."},
-  {"the sentence for LOSS_BAD_ARGUMENT", LOSS_BAD_ARGUMENT, "The call is wrong: a pointer is NULL, there is no such class, or two arrays share a part."},
-  {"the sentence for LOSS_NOT_FINITE", LOSS_NOT_FINITE, "The logits have no answer: one is NaN or +infinity, or all are -infinity."},
+  {"the sentence for LOSS_BAD_ARGUMENT", LOSS_BAD_ARGUMENT, "The call is wrong: a pointer is NULL, there is no number or no such class, or two arrays share a part."},
+  {"the sentence for LOSS_NOT_FINITE", LOSS_NOT_FINITE, "The predictions have no answer: one is NaN or infinite."},
   {"the sentence for LOSS_NO_PROBABILITY", LOSS_NO_PROBABILITY, "A probability is outside the range from 0 to 1, or NaN."},
   {"the sentence for the number behind them", (enum loss_status)(LOSS_NO_PROBABILITY + 1), "This number is no status of libloss."},
   {"the sentence for the number before them", (enum loss_status)-1, "This number is no status of libloss."},

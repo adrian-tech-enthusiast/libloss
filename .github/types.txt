@@ -1,5 +1,8 @@
 # How the functions for float and long double differ on purpose from the one for double.
 # <file> | <function> | <what it has> | <what it should have> | <the reason>
+include/loss_float.h | loss_half_squared_error_sumf | double sum = 0; | float sum = 0; | the sum is a double, because a float would lose too much of it
+include/loss_float.h | loss_half_squared_error_sumf | sum += (double)loss_quadraticf(predictions[i], targets[i]); | sum += loss_quadraticf(predictions[i], targets[i]); | the sum is a double, because a float would lose too much of it
+include/loss_float.h | loss_half_squared_error_sumf | *loss_out = (float)sum; | *loss_out = sum; | the sum is a double, because a float would lose too much of it
 include/loss_float.h | loss_internal_exponential_sum_without_largestf | @return double The sum. | @return float The sum. | the sum is a double, because a float would lose too much of it
 include/loss_float.h | loss_internal_exponential_sum_without_largestf | static inline double loss_internal_exponential_sum_without_largestf(float largest, const float *logits, size_t count) { | static inline float loss_internal_exponential_sum_without_largestf(float largest, const float *logits, size_t count) { | the sum is a double, because a float would lose too much of it
 include/loss_float.h | loss_internal_exponential_sum_without_largestf | A float would lose too much of the sum for a million classes. | nothing | the sum is a double, because a float would lose too much of it
