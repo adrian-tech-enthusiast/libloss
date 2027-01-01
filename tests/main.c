@@ -21,6 +21,7 @@
 #include <stddef.h>
 #include <test.h>
 #include "binary_cross_entropy_unit_tests.h"
+#include "log_loss_unit_tests.h"
 #include "quadratic_unit_tests.h"
 #include "softmax_cross_entropy_distribution_unit_tests.h"
 #include "softmax_cross_entropy_unit_tests.h"
@@ -36,6 +37,7 @@ static const struct unit_test_group groups[] = {
   {"the binary cross-entropy", run_binary_cross_entropy_unit_tests},
   {"the softmax cross-entropy against one class", run_softmax_cross_entropy_unit_tests},
   {"the softmax cross-entropy against a probability for each class", run_softmax_cross_entropy_distribution_unit_tests},
+  {"the log loss", run_log_loss_unit_tests},
   {"the sentences for the statuses", run_status_unit_tests},
 };
 

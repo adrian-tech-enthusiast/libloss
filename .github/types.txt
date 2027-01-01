@@ -31,3 +31,6 @@ include/loss_float.h | loss_softmax_cross_entropy_distributionf | *loss_out = (f
 include/loss_float.h | loss_internal_subtract_targetsf | double target_sum = num_sumf(targets, count); | float target_sum = num_sumf(targets, count); | worked out as a double, and rounded once
 include/loss_float.h | loss_internal_subtract_targetsf | double scaled_probability = target_sum * (double)gradient[i]; | float scaled_probability = target_sum * gradient[i]; | worked out as a double, and rounded once
 include/loss_float.h | loss_internal_subtract_targetsf | gradient[i] = (float)(scaled_probability - (double)targets[i]); | gradient[i] = scaled_probability - targets[i]; | worked out as a double, and rounded once
+include/loss_float.h | loss_internal_add_bitsf | double sum = 0; | float sum = 0; | the sum is a double, because a float would lose too much of it
+include/loss_float.h | loss_internal_add_bitsf | sum += (double)loss; | sum += loss; | the sum is a double, because a float would lose too much of it
+include/loss_float.h | loss_internal_add_bitsf | *sum_out = (float)sum; | *sum_out = sum; | the sum is a double, because a float would lose too much of it

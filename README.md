@@ -5,7 +5,7 @@
 | ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libloss/actions/workflows/unit-tests.yml) |
 
 A C library with the loss functions of neural networks and their derivatives: the squared error,
-binary cross-entropy and softmax cross-entropy. Both cross-entropies follow
+binary cross-entropy, softmax cross-entropy and the log loss. Both cross-entropies follow
 [section 6.2.2](https://www.deeplearningbook.org/contents/mlp.html) of the book Deep Learning. The
 library is headers alone.
 
@@ -16,6 +16,8 @@ library is headers alone.
   `long double` with the suffix `l`. Each precision has a header of its own.
 - **Two names for two losses:** the mean of the squared errors and half their sum are other numbers,
   and so are their gradients. Each one has a function of its own.
+- **A loss in bits:** the log loss measures a prediction that is given as a probability. The sum
+  over several predictions names the first one that had ruled out what happened.
 - **Finite for large scores:** both cross-entropies are computed from the logits, not from
   probabilities. So a loss is only infinite when it doesn't fit into its type.
 - **A reason for each refusal:** a loss of an array answers with a status, and `loss_status_text()`
@@ -27,7 +29,7 @@ library is headers alone.
 
 ## Standards and papers
 
-All of it comes from one book: Ian Goodfellow, Yoshua Bengio and Aaron Courville,
+Nearly all of it comes from one book: Ian Goodfellow, Yoshua Bengio and Aaron Courville,
 [Deep Learning](https://www.deeplearningbook.org) (MIT Press, 2016).
 
 | Place in the book | What the library takes from it | Where |
@@ -36,6 +38,10 @@ All of it comes from one book: Ian Goodfellow, Yoshua Bengio and Aaron Courville
 | [section 6.2.2.3](https://www.deeplearningbook.org/contents/mlp.html), equation 6.30 | the logarithm of a softmax; the loss is the same with the other sign | `loss_softmax_cross_entropy()`, `loss_softmax_cross_entropy_distribution()` |
 | the same, equation 6.33 | the largest logit is subtracted first, so that large logits stay finite | the same two |
 | [section 5.1.4](https://www.deeplearningbook.org/contents/ml.html), equation 5.4 | the squared error, and the mean over many | `loss_quadratic()`, `loss_mean_squared_error()` |
+
+The log loss is the logarithm of a probability as a measure of a prediction: I. J. Good,
+[Rational Decisions](https://doi.org/10.1111/j.2517-6161.1952.tb00104.x) (Journal of the Royal
+Statistical Society, Series B, 1952).
 
 What is different:
 
@@ -75,7 +81,7 @@ done
 
 ## Usage
 
-### Example
+### Example 1: a loss and its derivative
 
 The quadratic loss of one prediction, and the loss of a classifier with three classes:
 
@@ -115,6 +121,41 @@ cross-entropy:  0.407606
 its gradient:   0.090031 0.244728 -0.334759
 ```
 
+### Example 2: a loss in bits
+
+Three predictions of what happened. The last one was wrong, and quite sure:
+
+```c
+#include <stdbool.h>
+#include <stdio.h>
+#include <loss.h>
+
+int main(void) {
+  const double probabilities[] = {0.5, 0.75, 0.125};
+  const bool happened[] = {true, true, true};
+  double bits;
+  size_t refused;
+  enum loss_status status = loss_log_loss_bits_sum(probabilities, happened, 3, &bits, &refused);
+  if (status != LOSS_OK) {
+    const char *text = loss_status_text(status);
+    fprintf(stderr, "prediction %zu: %s\n", refused, text);
+    return 1;
+  }
+  printf("three predictions: %f bits\n", bits);
+
+  // A prediction that says 1/2 each time has a loss of 1 bit each time.
+  printf("without knowing:   %f bits\n", 3.0);
+  return 0;
+}
+```
+
+It prints:
+
+```text
+three predictions: 4.415037 bits
+without knowing:   3.000000 bits
+```
+
 ### Compiling
 
 Save an example as `my_program.c`, and compile it:
@@ -151,6 +192,9 @@ The ones for `double`:
 | `enum loss_status loss_softmax_cross_entropy_with_gradient(size_t target_class, const double *logits, double *gradient_out, size_t count, double *loss_out)` | the same, and its gradient |
 | `enum loss_status loss_softmax_cross_entropy_distribution(const double *logits, const double *targets, size_t count, double *loss_out)` | softmax cross-entropy against a probability for each class. Each is in [0, 1], and they need not add up to 1. |
 | `enum loss_status loss_softmax_cross_entropy_distribution_with_gradient(const double *logits, const double *targets, double *gradient_out, size_t count, double *loss_out)` | the same, and its gradient |
+| `double loss_log_loss(bool happened, double probability)` | the log loss of a prediction that is given as a probability |
+| `double loss_log_loss_bits(bool happened, double probability)` | the same in bits: a prediction of 1/2 has a loss of 1 |
+| `enum loss_status loss_log_loss_bits_sum(const double *probabilities, const bool *happened, size_t count, double *loss_out, size_t *refused_out)` | the sum over several predictions, or the index of the first one without a finite loss |
 | `const char* loss_status_text(enum loss_status status)` | the sentence for a status |
 
 A gradient has the derivative with respect to each number of the array, and may be written over the
@@ -162,6 +206,7 @@ predictions. The answer of a function for an array says whether it worked:
 | `LOSS_BAD_ARGUMENT` | a pointer is NULL, the count is 0, there is no such class, or two arrays share a part of their values | NaN for the loss. A gradient stays as it is. |
 | `LOSS_NOT_FINITE` | the predictions have no answer: a logit is NaN or +infinity, every logit is -infinity, or the error of a prediction isn't finite | NaN for the loss and for each derivative |
 | `LOSS_NO_PROBABILITY` | a number that has to be a probability is outside [0, 1], or NaN | the same |
+| `LOSS_RULED_OUT` | a prediction gave the probability 0 to what happened | infinity for the loss |
 
 A function for one number has no status: it gives NaN when there is no answer.
 
@@ -171,7 +216,7 @@ change in each version.
 
 ## How it is built
 
-Each of the three headers with functions has the same five parts, in this order. In each one,
+Each of the three headers with functions has the same six parts, in this order. In each one,
 the loss alone comes first, and the one with its derivative behind it:
 
 | Part | Its functions | What it takes from libactivation | What it takes from libnum |
@@ -181,6 +226,7 @@ the loss alone comes first, and the one with its derivative behind it:
 | binary cross-entropy | `loss_binary_cross_entropy()` | the sigmoid for the derivative | whether the target is a probability, and `num_weigh()`, where a weight of 0 gives 0 also for an infinity |
 | softmax cross-entropy against one class | `loss_softmax_cross_entropy()` | softmax for the derivative | the largest logit |
 | softmax cross-entropy against a probability for each class | `loss_softmax_cross_entropy_distribution()` | softmax for the derivative | the largest logit, whether the targets are probabilities, their sum, `num_weigh()`, and whether two arrays overlap |
+| log loss | `loss_log_loss()`, `loss_log_loss_bits()`, `loss_log_loss_bits_sum()` | nothing | whether a number is a probability |
 
 The part with a probability for each class also calls a step of the one before it,
 `loss_internal_exponential_sum_without_largest()`. For a row with a single 1, it hands the call over

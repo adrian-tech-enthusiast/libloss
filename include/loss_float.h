@@ -28,6 +28,7 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <activation_float.h>
 #include <num.h>
 #include <num_float.h>
@@ -684,6 +685,124 @@ static inline enum loss_status loss_softmax_cross_entropy_distribution_with_grad
   }
 
   return loss_internal_write_loss_and_gradientf(logits, targets, gradient_out, count, loss_out);
+}
+
+/**
+ * Calculate the log loss of one prediction in natural units.
+ *
+ * @param bool happened
+ *   Whether it happened.
+ * @param float probability
+ *   The probability that the prediction gave to it, in the range [0, 1].
+ *
+ * @return float
+ *   The loss: 0 or more. It is infinite for something that the prediction had ruled out, and NaN
+ *   for a number outside the range [0, 1].
+ */
+static inline float loss_log_lossf(bool happened, float probability) {
+  if (!num_is_probabilityf(probability)) {
+    return (float)NAN;
+  }
+  float given = happened ? probability : 1 - probability;
+
+  // A minus in place of the 0 would give -0 for a prediction that was sure and right.
+  return 0 - logf(given);
+}
+
+/**
+ * Calculate the log loss of one prediction in bits.
+ *
+ * @param bool happened
+ *   Whether it happened.
+ * @param float probability
+ *   The probability that the prediction gave to it, in the range [0, 1].
+ *
+ * @return float
+ *   The loss: 0 or more. It is infinite for something that the prediction had ruled out, and NaN
+ *   for a number outside the range [0, 1].
+ */
+static inline float loss_log_loss_bitsf(bool happened, float probability) {
+  if (!num_is_probabilityf(probability)) {
+    return (float)NAN;
+  }
+  float given = happened ? probability : 1 - probability;
+
+  // A minus in place of the 0 would give -0 for a prediction that was sure and right.
+  return 0 - log2f(given);
+}
+
+/**
+ * Add up the log loss of some predictions in bits, until one has no finite loss; a step of the
+ * function below.
+ *
+ * @param const float *probabilities
+ *   The probability that each prediction gave.
+ * @param const bool *happened
+ *   Whether each one happened.
+ * @param size_t count
+ *   How many predictions there are.
+ * @param float *sum_out
+ *   Receives the sum, or the loss of the prediction that ended it.
+ *
+ * @return size_t
+ *   The index of that prediction, counted from 0. The count when each loss is finite.
+ */
+static inline size_t loss_internal_add_bitsf(const float *probabilities, const bool *happened, size_t count, float *sum_out) {
+  double sum = 0;
+  for (size_t i = 0; i < count; i++) {
+    float loss = loss_log_loss_bitsf(happened[i], probabilities[i]);
+    if (!loss_internal_is_finitef(loss)) {
+      *sum_out = loss;
+      return i;
+    }
+    sum += (double)loss;
+  }
+  *sum_out = (float)sum;
+  return count;
+}
+
+/**
+ * Add up the log loss of some predictions in bits.
+ *
+ * @param const float *probabilities
+ *   The probability that each prediction gave, in the range [0, 1].
+ * @param const bool *happened
+ *   Whether each one happened.
+ * @param size_t count
+ *   How many predictions there are, at least 1.
+ * @param float *loss_out
+ *   Receives the loss.
+ * @param size_t *refused_out
+ *   Receives the index of the first prediction without a finite loss, counted from 0, or SIZE_MAX
+ *   when there is none. It may be NULL.
+ *
+ * @return enum loss_status
+ *   LOSS_OK.
+ *   LOSS_BAD_ARGUMENT when another pointer is NULL, or there is no prediction. The loss is NaN
+ *   then.
+ *   LOSS_NO_PROBABILITY when a probability is outside the range [0, 1] or NaN. The loss is NaN
+ *   then.
+ *   LOSS_RULED_OUT when a prediction had ruled out what happened. The loss is infinite then.
+ */
+static inline enum loss_status loss_log_loss_bits_sumf(const float *probabilities, const bool *happened, size_t count, float *loss_out, size_t *refused_out) {
+  if (refused_out != NULL) {
+    *refused_out = SIZE_MAX;
+  }
+  if (loss_out == NULL) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  *loss_out = (float)NAN;
+  if (probabilities == NULL || happened == NULL || count == 0) {
+    return LOSS_BAD_ARGUMENT;
+  }
+  size_t refused = loss_internal_add_bitsf(probabilities, happened, count, loss_out);
+  if (refused == count) {
+    return LOSS_OK;
+  }
+  if (refused_out != NULL) {
+    *refused_out = refused;
+  }
+  return isnan(*loss_out) ? LOSS_NO_PROBABILITY : LOSS_RULED_OUT;
 }
 
 #endif // LOSS_FLOAT_H
