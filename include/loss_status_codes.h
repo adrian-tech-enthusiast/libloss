@@ -32,9 +32,9 @@ enum loss_status {
   LOSS_OK = 0,
 
   /**
-   * The call is wrong: a pointer is NULL, there is no number or no such class, or the gradient
-   * shares a part of the arrays that it is made of. The loss is NaN, and the gradient stays as it
-   * is.
+   * The call is wrong: a pointer is NULL, a count is 0 or too large for any array, such as one that
+   * went below 0, there is no such class, or the gradient shares a part of the arrays that it is
+   * made of, or the place for the loss. The loss is NaN, and the gradient stays as it is.
    */
   LOSS_BAD_ARGUMENT = 1,
 
@@ -70,7 +70,7 @@ static inline const char* loss_status_text(enum loss_status status) {
     case LOSS_OK:
       return "It worked.";
     case LOSS_BAD_ARGUMENT:
-      return "The call is wrong: a pointer is NULL, there is no number or no such class, or two arrays share a part.";
+      return "The call is wrong: a pointer is NULL, a count is 0 or too large for any array, there is no such class, or two places share a part.";
     case LOSS_NOT_FINITE:
       return "The predictions have no answer: one is NaN or infinite.";
     case LOSS_NO_PROBABILITY:

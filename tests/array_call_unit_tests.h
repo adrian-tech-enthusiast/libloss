@@ -16,7 +16,7 @@
 /**
  * @file array_call_unit_tests.h
  * @brief The tests of what all losses of an array have in common: where the place for
- *   the loss may be.
+ *   the loss may be, and which counts they refuse.
  */
 
 #ifndef ARRAY_CALL_UNIT_TESTS_H
@@ -25,7 +25,8 @@
 #include <stddef.h>
 
 /**
- * Call each loss of an array in each precision, with the loss at each place of its arrays.
+ * Call each loss of an array in each precision, with the loss at each place of its arrays
+ * and with counts that no array can have.
  *
  * @return size_t
  *   The number of failures.
