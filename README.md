@@ -26,6 +26,7 @@ library is headers alone.
   Only the gradient against a row of probabilities is a difference, which can be 0 there. A row
   with a single 1 has all digits: the library finds it, and calculates it as one right class.
 - **Nothing to link:** no library file, no global state, no allocation.
+- **Several threads** can use it at the same time: no function keeps a state.
 
 ## Standards and papers
 
@@ -55,12 +56,13 @@ What is different:
 ## Requirements
 
 You need a C compiler, such as `gcc` or `clang`, and the math library that comes with it. These
-libraries come first, because this one includes the headers of both:
+libraries come first, because this one includes headers of each:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.0.0) or later | small questions about numbers and arrays, such as whether each target is a probability, header only |
-| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [4.0.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v4.0.0) or later | sigmoid and softmax for the derivatives, header only |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.1) or later | small questions about numbers and arrays, such as whether each target is a probability, header only |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.3.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.3.0) or later | whether an array can have so many numbers, and whether two places overlap, only its headers |
+| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [4.1.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v4.1.0) or later | sigmoid and softmax for the derivatives, header only |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -70,10 +72,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 The library is four headers: each function is `static inline`, so there is nothing to link. The
 newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libloss/releases). These commands install
-version 3.0.0:
+version 3.1.0:
 
 ```bash
-VERSION=v3.0.0
+VERSION=v3.1.0
 for header in loss loss_float loss_long_double loss_status_codes; do
   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/$VERSION/include/$header.h -o /usr/local/include/$header.h
 done
@@ -197,13 +199,33 @@ The ones for `double`:
 | `enum loss_status loss_log_loss_bits_sum(const double *probabilities, const bool *happened, size_t count, double *loss_out, size_t *refused_out)` | the sum over several predictions, or the index of the first one without a finite loss |
 | `const char* loss_status_text(enum loss_status status)` | the sentence for a status |
 
+The names for the three types. Each function takes and gives numbers of its own type:
+
+| `double` | `float` | `long double` |
+|---|---|---|
+| `loss_quadratic()` | `loss_quadraticf()` | `loss_quadraticl()` |
+| `loss_quadratic_with_derivative()` | `loss_quadratic_with_derivativef()` | `loss_quadratic_with_derivativel()` |
+| `loss_half_squared_error_sum()` | `loss_half_squared_error_sumf()` | `loss_half_squared_error_suml()` |
+| `loss_half_squared_error_sum_with_gradient()` | `loss_half_squared_error_sum_with_gradientf()` | `loss_half_squared_error_sum_with_gradientl()` |
+| `loss_mean_squared_error()` | `loss_mean_squared_errorf()` | `loss_mean_squared_errorl()` |
+| `loss_mean_squared_error_with_gradient()` | `loss_mean_squared_error_with_gradientf()` | `loss_mean_squared_error_with_gradientl()` |
+| `loss_binary_cross_entropy()` | `loss_binary_cross_entropyf()` | `loss_binary_cross_entropyl()` |
+| `loss_binary_cross_entropy_with_derivative()` | `loss_binary_cross_entropy_with_derivativef()` | `loss_binary_cross_entropy_with_derivativel()` |
+| `loss_softmax_cross_entropy()` | `loss_softmax_cross_entropyf()` | `loss_softmax_cross_entropyl()` |
+| `loss_softmax_cross_entropy_with_gradient()` | `loss_softmax_cross_entropy_with_gradientf()` | `loss_softmax_cross_entropy_with_gradientl()` |
+| `loss_softmax_cross_entropy_distribution()` | `loss_softmax_cross_entropy_distributionf()` | `loss_softmax_cross_entropy_distributionl()` |
+| `loss_softmax_cross_entropy_distribution_with_gradient()` | `loss_softmax_cross_entropy_distribution_with_gradientf()` | `loss_softmax_cross_entropy_distribution_with_gradientl()` |
+| `loss_log_loss()` | `loss_log_lossf()` | `loss_log_lossl()` |
+| `loss_log_loss_bits()` | `loss_log_loss_bitsf()` | `loss_log_loss_bitsl()` |
+| `loss_log_loss_bits_sum()` | `loss_log_loss_bits_sumf()` | `loss_log_loss_bits_suml()` |
+
 A gradient has the derivative with respect to each number of the array, and may be written over the
 predictions. The answer of a function for an array says whether it worked:
 
 | Status | When | What stands in the outputs |
 |---|---|---|
 | `LOSS_OK` | it worked | the results |
-| `LOSS_BAD_ARGUMENT` | a pointer is NULL, the count is 0, there is no such class, or two arrays share a part of their values | NaN for the loss. A gradient stays as it is. |
+| `LOSS_BAD_ARGUMENT` | a pointer is NULL, the count is 0 or too large for any array, there is no such class, two arrays share a part of their values, or the place for the loss lies in the gradient | NaN for the loss. A gradient stays as it is. |
 | `LOSS_NOT_FINITE` | the predictions have no answer: a logit is NaN or +infinity, every logit is -infinity, or the error of a prediction isn't finite | NaN for the loss and for each derivative |
 | `LOSS_NO_PROBABILITY` | a number that has to be a probability is outside [0, 1], or NaN | the same |
 | `LOSS_RULED_OUT` | a prediction gave the probability 0 to what happened | infinity for the loss |
@@ -219,14 +241,14 @@ change in each version.
 Each of the three headers with functions has the same six parts, in this order. In each one,
 the loss alone comes first, and the one with its derivative behind it:
 
-| Part | Its functions | What it takes from libactivation | What it takes from libnum |
+| Part | Its functions | What it takes from libactivation | What it takes from libnum and liballocator |
 |---|---|---|---|
 | quadratic loss | `loss_quadratic()` | nothing | nothing |
-| squared errors of an array | `loss_half_squared_error_sum()`, `loss_mean_squared_error()` | nothing | whether two arrays overlap |
+| squared errors of an array | `loss_half_squared_error_sum()`, `loss_mean_squared_error()` | nothing | whether an array can have so many numbers, and whether two places overlap |
 | binary cross-entropy | `loss_binary_cross_entropy()` | the sigmoid for the derivative | whether the target is a probability, and `num_weigh()`, where a weight of 0 gives 0 also for an infinity |
-| softmax cross-entropy against one class | `loss_softmax_cross_entropy()` | softmax for the derivative | the largest logit |
-| softmax cross-entropy against a probability for each class | `loss_softmax_cross_entropy_distribution()` | softmax for the derivative | the largest logit, whether the targets are probabilities, their sum, `num_weigh()`, and whether two arrays overlap |
-| log loss | `loss_log_loss()`, `loss_log_loss_bits()`, `loss_log_loss_bits_sum()` | nothing | whether a number is a probability |
+| softmax cross-entropy against one class | `loss_softmax_cross_entropy()` | softmax for the derivative | the largest logit, and the two questions of the squared errors |
+| softmax cross-entropy against a probability for each class | `loss_softmax_cross_entropy_distribution()` | softmax for the derivative | the largest logit, whether the targets are probabilities, their sum, `num_weigh()`, and the two questions of the squared errors |
+| log loss | `loss_log_loss()`, `loss_log_loss_bits()`, `loss_log_loss_bits_sum()` | nothing | whether a number is a probability, and whether an array can have so many |
 
 The part with a probability for each class also calls a step of the one before it,
 `loss_internal_exponential_sum_without_largest()`. For a row with a single 1, it hands the call over
@@ -234,8 +256,8 @@ to `loss_softmax_cross_entropy_with_gradient()`.
 
 This is the way of `loss_softmax_cross_entropy()`:
 
-1. It refuses missing logits, no place for the loss, and a class that isn't there. With a count of
-   0, there is no class.
+1. It refuses missing logits, no place for the loss, a class that isn't there, and a count that no
+   array can have. With a count of 0, there is no class.
 2. It finds the largest logit. When that isn't a finite number, there is no loss, and NaN stands in
    its place.
 3. It adds up the exponential of each logit less the largest one. So no exponential is above 1,
