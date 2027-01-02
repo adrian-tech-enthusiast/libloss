@@ -29,6 +29,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <activation_long_double.h>
+#include <allocator_overlap.h>
+#include <allocator_size.h>
 #include <num_long_double.h>
 #include "loss_status_codes.h"
 
@@ -68,8 +70,9 @@ static inline long double loss_quadratic_with_derivativel(long double prediction
 }
 
 /**
- * Tell whether a loss of two arrays can be calculated: the arrays are there, and the gradient
- * shares nothing with the targets, and all or nothing with the predictions.
+ * Tell whether a loss of two arrays can be calculated: the arrays are there, they can have so many
+ * numbers, and the gradient shares nothing with the targets and the loss, and all or nothing with
+ * the predictions.
  *
  * @param const long double *predictions
  *   The predictions.
@@ -79,18 +82,44 @@ static inline long double loss_quadratic_with_derivativel(long double prediction
  *   The place for the gradient.
  * @param size_t count
  *   How many of each there are.
+ * @param const long double *loss_out
+ *   The place for the loss.
  *
  * @return bool
  *   true when it can; otherwise false.
  */
-static inline bool loss_internal_can_comparel(const long double *predictions, const long double *targets, const long double *gradient_out, size_t count) {
+static inline bool loss_internal_can_comparel(const long double *predictions, const long double *targets, const long double *gradient_out, size_t count, const long double *loss_out) {
   if (predictions == NULL || targets == NULL || gradient_out == NULL) {
     return false;
   }
-  if (gradient_out == targets || num_are_shiftedl(targets, gradient_out, count)) {
+  if (!allocator_is_possible(count, sizeof(*gradient_out))) {
     return false;
   }
-  return !num_are_shiftedl(predictions, gradient_out, count);
+  size_t size = count * sizeof(*gradient_out);
+  if (allocator_are_overlapping(loss_out, sizeof(*loss_out), gradient_out, size)) {
+    return false;
+  }
+  if (allocator_are_overlapping(targets, size, gradient_out, size)) {
+    return false;
+  }
+  return predictions == gradient_out || !allocator_are_overlapping(predictions, size, gradient_out, size);
+}
+
+/**
+ * Write NaN as the loss of a call that is refused. No function writes its loss before it has read
+ * its arrays, because the place for the loss may be a part of one.
+ *
+ * @param enum loss_status status
+ *   Why it is refused.
+ * @param long double *loss_out
+ *   Receives NaN.
+ *
+ * @return enum loss_status
+ *   The same status, for a return.
+ */
+static inline enum loss_status loss_internal_refusel(enum loss_status status, long double *loss_out) {
+  *loss_out = (long double)NAN;
+  return status;
 }
 
 /**
@@ -108,7 +137,8 @@ static inline bool loss_internal_can_comparel(const long double *predictions, co
  *
  * @return enum loss_status
  *   LOSS_OK.
- *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no prediction. The loss is NaN then.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no prediction or more than an array can
+ *   have. The loss is NaN then.
  *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
  *   is too large for the type. The loss is NaN then.
  */
@@ -116,14 +146,14 @@ static inline enum loss_status loss_half_squared_error_suml(const long double *p
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
-  if (predictions == NULL || targets == NULL || count == 0) {
-    return LOSS_BAD_ARGUMENT;
+  bool has_count = (count != 0 && allocator_is_possible(count, sizeof(*predictions)));
+  if (predictions == NULL || targets == NULL || !has_count) {
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   long double sum = 0;
   for (size_t i = 0; i < count; i++) {
     if (!num_is_finitel(predictions[i] - targets[i])) {
-      return LOSS_NOT_FINITE;
+      return loss_internal_refusel(LOSS_NOT_FINITE, loss_out);
     }
     sum += loss_quadraticl(predictions[i], targets[i]);
   }
@@ -148,9 +178,9 @@ static inline enum loss_status loss_half_squared_error_suml(const long double *p
  *
  * @return enum loss_status
  *   LOSS_OK.
- *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no prediction, or the gradient shares
- *   something with the targets, or only a part of the predictions. The loss is NaN then, and the
- *   gradient stays as it is.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no prediction or more than an array can
+ *   have, or the gradient shares something with the targets or the loss, or only a part of the
+ *   predictions. The loss is NaN then, and the gradient stays as it is.
  *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
  *   is too large for the type. The loss and the gradient are NaN then.
  */
@@ -158,20 +188,21 @@ static inline enum loss_status loss_half_squared_error_sum_with_gradientl(const 
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
-  if (!loss_internal_can_comparel(predictions, targets, gradient_out, count)) {
-    return LOSS_BAD_ARGUMENT;
+  if (!loss_internal_can_comparel(predictions, targets, gradient_out, count, loss_out)) {
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
 
-  // The loss is first, because the gradient may be written over the predictions.
-  enum loss_status status = loss_half_squared_error_suml(predictions, targets, count, loss_out);
+  // The loss is calculated first, because the gradient may be written over the predictions.
+  long double loss;
+  enum loss_status status = loss_half_squared_error_suml(predictions, targets, count, &loss);
   if (status != LOSS_OK) {
     num_filll((long double)NAN, gradient_out, count);
-    return status;
+    return loss_internal_refusel(status, loss_out);
   }
   for (size_t i = 0; i < count; i++) {
     gradient_out[i] = predictions[i] - targets[i];
   }
+  *loss_out = loss;
   return LOSS_OK;
 }
 
@@ -190,7 +221,8 @@ static inline enum loss_status loss_half_squared_error_sum_with_gradientl(const 
  *
  * @return enum loss_status
  *   LOSS_OK.
- *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no prediction. The loss is NaN then.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no prediction or more than an array can
+ *   have. The loss is NaN then.
  *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
  *   is too large for the type. The loss is NaN then.
  */
@@ -223,9 +255,9 @@ static inline enum loss_status loss_mean_squared_errorl(const long double *predi
  *
  * @return enum loss_status
  *   LOSS_OK.
- *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no prediction, or the gradient shares
- *   something with the targets, or only a part of the predictions. The loss is NaN then, and the
- *   gradient stays as it is.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no prediction or more than an array can
+ *   have, or the gradient shares something with the targets or the loss, or only a part of the
+ *   predictions. The loss is NaN then, and the gradient stays as it is.
  *   LOSS_NOT_FINITE when a prediction or a target is NaN or infinite, or the difference of the two
  *   is too large for the type. The loss and the gradient are NaN then.
  */
@@ -359,7 +391,8 @@ static inline long double loss_internal_exponential_sum_without_largestl(long do
  *
  * @return enum loss_status
  *   LOSS_OK.
- *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no such class. The loss is NaN then.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no such class, or there are more classes
+ *   than an array can have. The loss is NaN then.
  *   LOSS_NOT_FINITE when the logits have no answer: one is NaN or +infinity, or all are -infinity.
  *   The loss is NaN then.
  */
@@ -367,15 +400,15 @@ static inline enum loss_status loss_softmax_cross_entropyl(size_t target_class, 
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
 
   // No class fits a count of 0, so that one is refused here too.
-  if (logits == NULL || target_class >= count) {
-    return LOSS_BAD_ARGUMENT;
+  bool has_class = (target_class < count && allocator_is_possible(count, sizeof(*logits)));
+  if (logits == NULL || !has_class) {
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   long double largest = num_largestl(logits, count);
   if (!num_is_finitel(largest)) {
-    return LOSS_NOT_FINITE;
+    return loss_internal_refusel(LOSS_NOT_FINITE, loss_out);
   }
   long double sum = loss_internal_exponential_sum_without_largestl(largest, logits, count);
   long double distance = largest - logits[target_class];
@@ -427,8 +460,9 @@ static inline long double loss_internal_probability_without_targetl(size_t targe
  *
  * @return enum loss_status
  *   LOSS_OK.
- *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no such class, or the gradient shares only a
- *   part of the logits. The loss is NaN then, and the gradient stays as it is.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no such class, there are more classes than
+ *   an array can have, or the gradient shares something with the loss, or only a part of the
+ *   logits. The loss is NaN then, and the gradient stays as it is.
  *   LOSS_NOT_FINITE when the logits have no answer: one is NaN or +infinity, or all are -infinity.
  *   The loss and the gradient are NaN then.
  */
@@ -436,27 +470,26 @@ static inline enum loss_status loss_softmax_cross_entropy_with_gradientl(size_t 
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
 
-  // The loss is first, because the gradient may be written over the logits.
+  // The loss is calculated first, because the gradient may be written over the logits.
   long double loss;
   enum loss_status status = loss_softmax_cross_entropyl(target_class, logits, count, &loss);
-  if (status == LOSS_BAD_ARGUMENT) {
-    return LOSS_BAD_ARGUMENT;
+
+  // The size of the gradient is only calculated for a count that an array can have.
+  bool is_refused = (status == LOSS_BAD_ARGUMENT || allocator_are_overlapping(loss_out, sizeof(*loss_out), gradient_out, count * sizeof(*gradient_out)));
+  if (is_refused || activation_softmaxl(logits, gradient_out, count) == ACTIVATION_BAD_ARGUMENT) {
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
-  if (activation_softmaxl(logits, gradient_out, count) == ACTIVATION_BAD_ARGUMENT) {
-    return LOSS_BAD_ARGUMENT;
-  }
-  *loss_out = loss;
   if (status != LOSS_OK) {
     // The softmax has no answer either, and has written NaN already.
-    return status;
+    return loss_internal_refusel(status, loss_out);
   }
 
   // The probability of the target less 1 is the one of all others, with the other sign. A minus in
   // place of the 0 would give -0 for a single class.
   long double other_probability = loss_internal_probability_without_targetl(target_class, gradient_out, count);
   gradient_out[target_class] = 0 - other_probability;
+  *loss_out = loss;
   return LOSS_OK;
 }
 
@@ -502,7 +535,8 @@ static inline long double loss_internal_sum_class_lossesl(long double largest, c
  *
  * @return enum loss_status
  *   LOSS_OK.
- *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no class. The loss is NaN then.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, or there is no class or more than an array can have.
+ *   The loss is NaN then.
  *   LOSS_NO_PROBABILITY when a target is outside the range [0, 1] or NaN. The loss is NaN then.
  *   LOSS_NOT_FINITE when the logits have no answer: one is NaN or +infinity, or all are -infinity.
  *   The loss is NaN then.
@@ -511,16 +545,16 @@ static inline enum loss_status loss_softmax_cross_entropy_distributionl(const lo
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
-  if (logits == NULL || targets == NULL || count == 0) {
-    return LOSS_BAD_ARGUMENT;
+  bool has_count = (count != 0 && allocator_is_possible(count, sizeof(*logits)));
+  if (logits == NULL || targets == NULL || !has_count) {
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   if (!num_are_probabilitiesl(targets, count)) {
-    return LOSS_NO_PROBABILITY;
+    return loss_internal_refusel(LOSS_NO_PROBABILITY, loss_out);
   }
   long double largest = num_largestl(logits, count);
   if (!num_is_finitel(largest)) {
-    return LOSS_NOT_FINITE;
+    return loss_internal_refusel(LOSS_NOT_FINITE, loss_out);
   }
   *loss_out = loss_internal_sum_class_lossesl(largest, logits, targets, count);
   return LOSS_OK;
@@ -587,7 +621,7 @@ static inline void loss_internal_subtract_targetsl(const long double *targets, l
  * @param size_t count
  *   How many classes there are.
  * @param long double *loss_out
- *   Receives the loss. It stays as it is after a refusal.
+ *   Receives the loss, which is NaN after a refusal.
  *
  * @return enum loss_status
  *   LOSS_OK.
@@ -596,19 +630,19 @@ static inline void loss_internal_subtract_targetsl(const long double *targets, l
  *   LOSS_NOT_FINITE when the logits have no answer. The gradient is NaN then.
  */
 static inline enum loss_status loss_internal_write_loss_and_gradientl(const long double *logits, const long double *targets, long double *gradient_out, size_t count, long double *loss_out) {
-  // The loss is first, because the gradient may be written over the logits.
+  // The loss is calculated first, because the gradient may be written over the logits.
   long double loss;
   enum loss_status status = loss_softmax_cross_entropy_distributionl(logits, targets, count, &loss);
   if (status == LOSS_BAD_ARGUMENT) {
-    return LOSS_BAD_ARGUMENT;
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   if (status == LOSS_NO_PROBABILITY) {
     num_filll((long double)NAN, gradient_out, count);
-    return LOSS_NO_PROBABILITY;
+    return loss_internal_refusel(LOSS_NO_PROBABILITY, loss_out);
   }
   if (activation_softmaxl(logits, gradient_out, count) != ACTIVATION_OK) {
     num_filll((long double)NAN, gradient_out, count);
-    return LOSS_NOT_FINITE;
+    return loss_internal_refusel(LOSS_NOT_FINITE, loss_out);
   }
   loss_internal_subtract_targetsl(targets, gradient_out, count);
   *loss_out = loss;
@@ -636,9 +670,9 @@ static inline enum loss_status loss_internal_write_loss_and_gradientl(const long
  *
  * @return enum loss_status
  *   LOSS_OK.
- *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no class, or the gradient shares something
- *   with the targets, or only a part of the logits. The loss is NaN then, and the gradient stays as
- *   it is.
+ *   LOSS_BAD_ARGUMENT when a pointer is NULL, there is no class or more than an array can have, or
+ *   the gradient shares something with the targets or the loss, or only a part of the logits. The
+ *   loss is NaN then, and the gradient stays as it is.
  *   LOSS_NO_PROBABILITY when a target is outside the range [0, 1] or NaN. The loss and the gradient
  *   are NaN then.
  *   LOSS_NOT_FINITE when the logits have no answer: one is NaN or +infinity, or all are -infinity.
@@ -648,9 +682,8 @@ static inline enum loss_status loss_softmax_cross_entropy_distribution_with_grad
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
-  if (!loss_internal_can_comparel(logits, targets, gradient_out, count)) {
-    return LOSS_BAD_ARGUMENT;
+  if (!loss_internal_can_comparel(logits, targets, gradient_out, count, loss_out)) {
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   size_t only_class = loss_internal_find_only_classl(targets, count);
   if (only_class < count) {
@@ -751,8 +784,8 @@ static inline size_t loss_internal_add_bitsl(const long double *probabilities, c
  *
  * @return enum loss_status
  *   LOSS_OK.
- *   LOSS_BAD_ARGUMENT when another pointer is NULL, or there is no prediction. The loss is NaN
- *   then.
+ *   LOSS_BAD_ARGUMENT when another pointer is NULL, or there is no prediction or more than an array
+ *   can have. The loss is NaN then.
  *   LOSS_NO_PROBABILITY when a probability is outside the range [0, 1] or NaN. The loss is NaN
  *   then.
  *   LOSS_RULED_OUT when a prediction had ruled out what happened. The loss is infinite then.
@@ -764,9 +797,9 @@ static inline enum loss_status loss_log_loss_bits_suml(const long double *probab
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
-  if (probabilities == NULL || happened == NULL || count == 0) {
-    return LOSS_BAD_ARGUMENT;
+  bool has_count = (count != 0 && allocator_is_possible(count, sizeof(*probabilities)));
+  if (probabilities == NULL || happened == NULL || !has_count) {
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   size_t refused = loss_internal_add_bitsl(probabilities, happened, count, loss_out);
   if (refused == count) {
