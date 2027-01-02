@@ -199,6 +199,26 @@ The ones for `double`:
 | `enum loss_status loss_log_loss_bits_sum(const double *probabilities, const bool *happened, size_t count, double *loss_out, size_t *refused_out)` | the sum over several predictions, or the index of the first one without a finite loss |
 | `const char* loss_status_text(enum loss_status status)` | the sentence for a status |
 
+The names for the three types. Each function takes and gives numbers of its own type:
+
+| `double` | `float` | `long double` |
+|---|---|---|
+| `loss_quadratic()` | `loss_quadraticf()` | `loss_quadraticl()` |
+| `loss_quadratic_with_derivative()` | `loss_quadratic_with_derivativef()` | `loss_quadratic_with_derivativel()` |
+| `loss_half_squared_error_sum()` | `loss_half_squared_error_sumf()` | `loss_half_squared_error_suml()` |
+| `loss_half_squared_error_sum_with_gradient()` | `loss_half_squared_error_sum_with_gradientf()` | `loss_half_squared_error_sum_with_gradientl()` |
+| `loss_mean_squared_error()` | `loss_mean_squared_errorf()` | `loss_mean_squared_errorl()` |
+| `loss_mean_squared_error_with_gradient()` | `loss_mean_squared_error_with_gradientf()` | `loss_mean_squared_error_with_gradientl()` |
+| `loss_binary_cross_entropy()` | `loss_binary_cross_entropyf()` | `loss_binary_cross_entropyl()` |
+| `loss_binary_cross_entropy_with_derivative()` | `loss_binary_cross_entropy_with_derivativef()` | `loss_binary_cross_entropy_with_derivativel()` |
+| `loss_softmax_cross_entropy()` | `loss_softmax_cross_entropyf()` | `loss_softmax_cross_entropyl()` |
+| `loss_softmax_cross_entropy_with_gradient()` | `loss_softmax_cross_entropy_with_gradientf()` | `loss_softmax_cross_entropy_with_gradientl()` |
+| `loss_softmax_cross_entropy_distribution()` | `loss_softmax_cross_entropy_distributionf()` | `loss_softmax_cross_entropy_distributionl()` |
+| `loss_softmax_cross_entropy_distribution_with_gradient()` | `loss_softmax_cross_entropy_distribution_with_gradientf()` | `loss_softmax_cross_entropy_distribution_with_gradientl()` |
+| `loss_log_loss()` | `loss_log_lossf()` | `loss_log_lossl()` |
+| `loss_log_loss_bits()` | `loss_log_loss_bitsf()` | `loss_log_loss_bitsl()` |
+| `loss_log_loss_bits_sum()` | `loss_log_loss_bits_sumf()` | `loss_log_loss_bits_suml()` |
+
 A gradient has the derivative with respect to each number of the array, and may be written over the
 predictions. The answer of a function for an array says whether it worked:
 
