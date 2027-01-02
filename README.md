@@ -62,7 +62,7 @@ libraries come first, because this one includes headers of each:
 |---|---|---|
 | [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.1) or later | small questions about numbers and arrays, such as whether each target is a probability, header only |
 | [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.3.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.3.0) or later | whether an array can have so many numbers, and whether two places overlap, only its headers |
-| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [4.0.1](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v4.0.1) or later | sigmoid and softmax for the derivatives, header only |
+| [libactivation](https://github.com/adrian-tech-enthusiast/libactivation#installation) | [4.1.0](https://github.com/adrian-tech-enthusiast/libactivation/releases/tag/v4.1.0) or later | sigmoid and softmax for the derivatives, header only |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -72,10 +72,10 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 The library is four headers: each function is `static inline`, so there is nothing to link. The
 newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libloss/releases). These commands install
-version 3.0.0:
+version 3.1.0:
 
 ```bash
-VERSION=v3.0.0
+VERSION=v3.1.0
 for header in loss loss_float loss_long_double loss_status_codes; do
   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libloss/$VERSION/include/$header.h -o /usr/local/include/$header.h
 done
