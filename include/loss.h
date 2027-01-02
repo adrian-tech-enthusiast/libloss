@@ -39,7 +39,7 @@
  * Every other function is for callers.
  *
  * All of them are static inline: they are small and called often, so the compiler can place their
- * code where they are called.
+ * code where they are called. None keeps a state, so several threads can use them at the same time.
  *
  * The same functions for float are in loss_float.h, and those for long double in
  * loss_long_double.h. This header doesn't include them, because most programs calculate with double
