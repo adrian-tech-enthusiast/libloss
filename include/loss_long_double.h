@@ -94,6 +94,23 @@ static inline bool loss_internal_can_comparel(const long double *predictions, co
 }
 
 /**
+ * Write NaN as the loss of a call that is refused. No function writes its loss before it has read
+ * its arrays, because the place for the loss may be a part of one.
+ *
+ * @param enum loss_status status
+ *   Why it is refused.
+ * @param long double *loss_out
+ *   Receives NaN.
+ *
+ * @return enum loss_status
+ *   The same status, for a return.
+ */
+static inline enum loss_status loss_internal_refusel(enum loss_status status, long double *loss_out) {
+  *loss_out = (long double)NAN;
+  return status;
+}
+
+/**
  * Calculate half the sum of the squared errors of some predictions: the sum of loss_quadraticl()
  * over all of them.
  *
@@ -116,14 +133,13 @@ static inline enum loss_status loss_half_squared_error_suml(const long double *p
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
   if (predictions == NULL || targets == NULL || count == 0) {
-    return LOSS_BAD_ARGUMENT;
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   long double sum = 0;
   for (size_t i = 0; i < count; i++) {
     if (!num_is_finitel(predictions[i] - targets[i])) {
-      return LOSS_NOT_FINITE;
+      return loss_internal_refusel(LOSS_NOT_FINITE, loss_out);
     }
     sum += loss_quadraticl(predictions[i], targets[i]);
   }
@@ -158,20 +174,21 @@ static inline enum loss_status loss_half_squared_error_sum_with_gradientl(const 
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
   if (!loss_internal_can_comparel(predictions, targets, gradient_out, count)) {
-    return LOSS_BAD_ARGUMENT;
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
 
-  // The loss is first, because the gradient may be written over the predictions.
-  enum loss_status status = loss_half_squared_error_suml(predictions, targets, count, loss_out);
+  // The loss is calculated first, because the gradient may be written over the predictions.
+  long double loss;
+  enum loss_status status = loss_half_squared_error_suml(predictions, targets, count, &loss);
   if (status != LOSS_OK) {
     num_filll((long double)NAN, gradient_out, count);
-    return status;
+    return loss_internal_refusel(status, loss_out);
   }
   for (size_t i = 0; i < count; i++) {
     gradient_out[i] = predictions[i] - targets[i];
   }
+  *loss_out = loss;
   return LOSS_OK;
 }
 
@@ -367,15 +384,14 @@ static inline enum loss_status loss_softmax_cross_entropyl(size_t target_class, 
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
 
   // No class fits a count of 0, so that one is refused here too.
   if (logits == NULL || target_class >= count) {
-    return LOSS_BAD_ARGUMENT;
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   long double largest = num_largestl(logits, count);
   if (!num_is_finitel(largest)) {
-    return LOSS_NOT_FINITE;
+    return loss_internal_refusel(LOSS_NOT_FINITE, loss_out);
   }
   long double sum = loss_internal_exponential_sum_without_largestl(largest, logits, count);
   long double distance = largest - logits[target_class];
@@ -436,27 +452,26 @@ static inline enum loss_status loss_softmax_cross_entropy_with_gradientl(size_t 
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
 
-  // The loss is first, because the gradient may be written over the logits.
+  // The loss is calculated first, because the gradient may be written over the logits.
   long double loss;
   enum loss_status status = loss_softmax_cross_entropyl(target_class, logits, count, &loss);
   if (status == LOSS_BAD_ARGUMENT) {
-    return LOSS_BAD_ARGUMENT;
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   if (activation_softmaxl(logits, gradient_out, count) == ACTIVATION_BAD_ARGUMENT) {
-    return LOSS_BAD_ARGUMENT;
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
-  *loss_out = loss;
   if (status != LOSS_OK) {
     // The softmax has no answer either, and has written NaN already.
-    return status;
+    return loss_internal_refusel(status, loss_out);
   }
 
   // The probability of the target less 1 is the one of all others, with the other sign. A minus in
   // place of the 0 would give -0 for a single class.
   long double other_probability = loss_internal_probability_without_targetl(target_class, gradient_out, count);
   gradient_out[target_class] = 0 - other_probability;
+  *loss_out = loss;
   return LOSS_OK;
 }
 
@@ -511,16 +526,15 @@ static inline enum loss_status loss_softmax_cross_entropy_distributionl(const lo
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
   if (logits == NULL || targets == NULL || count == 0) {
-    return LOSS_BAD_ARGUMENT;
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   if (!num_are_probabilitiesl(targets, count)) {
-    return LOSS_NO_PROBABILITY;
+    return loss_internal_refusel(LOSS_NO_PROBABILITY, loss_out);
   }
   long double largest = num_largestl(logits, count);
   if (!num_is_finitel(largest)) {
-    return LOSS_NOT_FINITE;
+    return loss_internal_refusel(LOSS_NOT_FINITE, loss_out);
   }
   *loss_out = loss_internal_sum_class_lossesl(largest, logits, targets, count);
   return LOSS_OK;
@@ -587,7 +601,7 @@ static inline void loss_internal_subtract_targetsl(const long double *targets, l
  * @param size_t count
  *   How many classes there are.
  * @param long double *loss_out
- *   Receives the loss. It stays as it is after a refusal.
+ *   Receives the loss, which is NaN after a refusal.
  *
  * @return enum loss_status
  *   LOSS_OK.
@@ -596,19 +610,19 @@ static inline void loss_internal_subtract_targetsl(const long double *targets, l
  *   LOSS_NOT_FINITE when the logits have no answer. The gradient is NaN then.
  */
 static inline enum loss_status loss_internal_write_loss_and_gradientl(const long double *logits, const long double *targets, long double *gradient_out, size_t count, long double *loss_out) {
-  // The loss is first, because the gradient may be written over the logits.
+  // The loss is calculated first, because the gradient may be written over the logits.
   long double loss;
   enum loss_status status = loss_softmax_cross_entropy_distributionl(logits, targets, count, &loss);
   if (status == LOSS_BAD_ARGUMENT) {
-    return LOSS_BAD_ARGUMENT;
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   if (status == LOSS_NO_PROBABILITY) {
     num_filll((long double)NAN, gradient_out, count);
-    return LOSS_NO_PROBABILITY;
+    return loss_internal_refusel(LOSS_NO_PROBABILITY, loss_out);
   }
   if (activation_softmaxl(logits, gradient_out, count) != ACTIVATION_OK) {
     num_filll((long double)NAN, gradient_out, count);
-    return LOSS_NOT_FINITE;
+    return loss_internal_refusel(LOSS_NOT_FINITE, loss_out);
   }
   loss_internal_subtract_targetsl(targets, gradient_out, count);
   *loss_out = loss;
@@ -648,9 +662,8 @@ static inline enum loss_status loss_softmax_cross_entropy_distribution_with_grad
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
   if (!loss_internal_can_comparel(logits, targets, gradient_out, count)) {
-    return LOSS_BAD_ARGUMENT;
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   size_t only_class = loss_internal_find_only_classl(targets, count);
   if (only_class < count) {
@@ -764,9 +777,8 @@ static inline enum loss_status loss_log_loss_bits_suml(const long double *probab
   if (loss_out == NULL) {
     return LOSS_BAD_ARGUMENT;
   }
-  *loss_out = (long double)NAN;
   if (probabilities == NULL || happened == NULL || count == 0) {
-    return LOSS_BAD_ARGUMENT;
+    return loss_internal_refusel(LOSS_BAD_ARGUMENT, loss_out);
   }
   size_t refused = loss_internal_add_bitsl(probabilities, happened, count, loss_out);
   if (refused == count) {
