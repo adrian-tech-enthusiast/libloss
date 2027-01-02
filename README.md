@@ -26,6 +26,7 @@ library is headers alone.
   Only the gradient against a row of probabilities is a difference, which can be 0 there. A row
   with a single 1 has all digits: the library finds it, and calculates it as one right class.
 - **Nothing to link:** no library file, no global state, no allocation.
+- **Several threads** can use it at the same time: no function keeps a state.
 
 ## Standards and papers
 
